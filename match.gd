@@ -351,6 +351,7 @@ func fire(i,origin,dir,w):
 		if not u.mag:
 			u.mag=spec[3]
 			u.cd=spec[6]
+		if online_room>=0: return
 	for pellet in spec[7]:
 		var spread=spec[5]
 		if i: spread+=[.072,.042,.022][difficulty if i>=5 else 1]
@@ -1684,7 +1685,9 @@ func _physics_process(d):
 						var from_id=str(pkt.get("from",""))
 						if not from_id.is_empty():
 							if not remote_players.has(from_id):
-								var slot=1+(remote_players.size()%9)
+								var r_team=clampi(int(pkt.get("team",1)),0,1)
+								var base_slot=1 if r_team==0 else 5
+								var slot=base_slot+(remote_players.size()%(4 if r_team==0 else 5))
 								remote_players[from_id]=slot
 								NAMES[slot]=str(pkt.get("name",from_id))
 							var rslot=int(remote_players[from_id])

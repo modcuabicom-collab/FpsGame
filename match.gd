@@ -56,6 +56,10 @@ var voice_players={}
 var speaking_name=""
 var speaking_timer=0.0
 var trolls={"freeze":false,"disarm":false,"spin":false,"reverse":false,"drunk":false,"slow":false}
+const CH_COLORS=["ffffff","4ade80","38bdf8","f5a623","ff5945"]
+var ch_color=0
+var ch_size=1
+var ch_dot=true
 
 func reset_trolls():
 	for k in trolls: trolls[k]=false
@@ -547,6 +551,9 @@ func load_settings():
 	sensitivity=clampf(cfg.get_value("settings","mouse",.0025),.001,.006)
 	difficulty=clampi(cfg.get_value("settings","level",1),0,2)
 	quality=clampi(cfg.get_value("settings","quality",1),0,2)
+	ch_color=clampi(cfg.get_value("crosshair","color",0),0,4)
+	ch_size=clampi(cfg.get_value("crosshair","size",1),0,2)
+	ch_dot=bool(cfg.get_value("crosshair","dot",true))
 	accounts.load("user://accounts.cfg")
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
@@ -571,6 +578,9 @@ func apply_settings():
 	cfg.set_value("settings","level",difficulty)
 	cfg.set_value("settings","quality",quality)
 	cfg.set_value("settings","mouse",sensitivity)
+	cfg.set_value("crosshair","color",ch_color)
+	cfg.set_value("crosshair","size",ch_size)
+	cfg.set_value("crosshair","dot",ch_dot)
 	cfg.set_value("profile","name",player_name)
 	cfg.set_value("profile","weapon",fav_weapon)
 	cfg.set_value("profile","logged_user",logged_user)
@@ -1413,14 +1423,83 @@ func settings():
 
 func pause_menu():
 	clear("pause")
-	panel(423,143,434,436)
-	label("DURAKLATILDI",470,184,34)
+	panel(0,0,1280,720,"050c16b8")
+	panel(190,96,900,528,"081523f6")
+	panel(190,96,900,3,GOLD)
+	panel(230,132,3,16,GOLD)
+	label("OYUN MENÜSÜ",242,128,14,GOLD)
+	label("DURAKLATILDI",230,150,36)
 	if not invite_code.is_empty():
-		label("DAVET KODU:  "+invite_code,470,232,16,GOLD)
-	button("Devam et",470,267,340,56,play,true)
-	button("Silah mağazası",470,337,340,56,shop)
-	button("Yeniden başla",470,407,340,56,start)
-	button("Ana menü",470,477,340,56,menu)
+		label("DAVET KODU:  "+invite_code,230,198,15,BLUE)
+	button("Devam et",230,240,310,56,play,true)
+	button("Silah mağazası",230,310,310,56,shop)
+	button("Yeniden başla",230,380,310,56,start)
+	button("Ana menü",230,450,310,56,menu)
+	panel(576,132,1,456,"ffffff22")
+	label("FARE & NİŞANGAH AYARLARI",614,132,15,GOLD)
+	var sens_lv=roundi(sensitivity*2000)
+	label("FARE HASSASİYETİ",614,174,13,"94a3b8")
+	panel(614,200,308,38,"102133")
+	panel(614,234,308.0*clampf((sens_lv-1)/11.0,0.08,1.0),4,GOLD)
+	label("%d  /  12"%sens_lv,742,208,16)
+	button("-",934,200,54,38,func():
+		sensitivity=maxf(.001,sensitivity-.0005)
+		apply_settings()
+		pause_menu()
+	)
+	button("+",996,200,54,38,func():
+		sensitivity=minf(.006,sensitivity+.0005)
+		apply_settings()
+		pause_menu()
+	)
+	label("NİŞANGAH RENGİ",614,262,13,"94a3b8")
+	for k in CH_COLORS.size():
+		var cx=614+k*64
+		var cb=button("",cx,288,54,34,func():
+			ch_color=k
+			apply_settings()
+			pause_menu()
+		)
+		for st_name in ["normal","hover","pressed","focus"]:
+			var st=StyleBoxFlat.new()
+			st.bg_color=Color(CH_COLORS[k])
+			st.set_corner_radius_all(4)
+			if k==ch_color:
+				st.border_color=Color("ffffff")
+				st.set_border_width_all(3)
+			cb.add_theme_stylebox_override(st_name,st)
+	label("NİŞANGAH BOYUTU",614,342,13,"94a3b8")
+	var sz_names=["Küçük","Orta","Büyük"]
+	for k in 3:
+		button(sz_names[k],614+k*108,368,98,38,func():
+			ch_size=k
+			apply_settings()
+			pause_menu()
+		,ch_size==k)
+	label("MERKEZ NOKTASI",614,424,13,"94a3b8")
+	button("Açık" if ch_dot else "Kapalı",614,450,150,38,func():
+		ch_dot=not ch_dot
+		apply_settings()
+		pause_menu()
+	,ch_dot)
+	label("ÖNİZLEME",814,424,13,"94a3b8")
+	var prev=panel(814,450,236,96,"06101a")
+	var pv_draw=Control.new()
+	pv_draw.size=Vector2(236,96)
+	pv_draw.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pv_draw.draw.connect(func():
+		var c=Vector2(118,48)
+		var col=Color(CH_COLORS[ch_color])
+		var ln=[6,9,13][ch_size]
+		var th=[2,3,4][ch_size]
+		var gap=7
+		pv_draw.draw_rect(Rect2(c.x-th*.5,c.y-gap-ln,th,ln),col)
+		pv_draw.draw_rect(Rect2(c.x-th*.5,c.y+gap,th,ln),col)
+		pv_draw.draw_rect(Rect2(c.x-gap-ln,c.y-th*.5,ln,th),col)
+		pv_draw.draw_rect(Rect2(c.x+gap,c.y-th*.5,ln,th),col)
+		if ch_dot: pv_draw.draw_rect(Rect2(c.x-1.5,c.y-1.5,3,3),col)
+	)
+	prev.add_child(pv_draw)
 
 func in_base():
 	var base_marker=$Port.get_node(("Blue" if my_team==0 else "Red")+"/Spawn3")
@@ -1570,14 +1649,18 @@ func play():
 	hud.scope.draw.connect(scope_draw)
 	hud.scope.hide()
 	hud.reticle=[]
+	var r_len=[6,9,13][ch_size]
+	var r_th=[2,3,4][ch_size]
+	var r_col=CH_COLORS[ch_color]
 	for dir in [Vector2.UP,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
-		var p=panel(0,0,3 if dir.y else 9,9 if dir.y else 3,"ffffff")
+		var p=panel(0,0,r_th if dir.y else r_len,r_len if dir.y else r_th,r_col)
 		var stroke=panel(0,0,p.size.x+2,p.size.y+2,"06111dee")
 		stroke.z_index=0
 		p.z_index=1
 		hud.reticle.append([p,dir,stroke])
-	panel(638,358,4,4,"08131c")
-	panel(639,359,2,2,GOLD)
+	if ch_dot:
+		panel(638,358,4,4,"08131c")
+		panel(639,359,2,2,r_col)
 	hud.hit=label("×",627,334,36,GOLD)
 	hud.speak_lbl=label("",30,392,15,GOLD)
 	hud.chat_lbls=[]

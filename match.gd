@@ -1419,8 +1419,8 @@ func setting(i):
 	apply_settings()
 	settings()
 
-func settings():
-	clear("info")
+func settings(from_pause=false):
+	clear("pause" if from_pause else "info")
 	panel(0,0,1280,720,"050c16b8")
 	panel(190,72,900,576,"081523f6")
 	panel(190,72,900,3,GOLD)
@@ -1433,7 +1433,7 @@ func settings():
 		button(q_names[k],230+k*114,212,106,40,func():
 			quality=k
 			apply_settings()
-			settings()
+			settings(from_pause)
 		,quality==k)
 	var fov_lbl=label("GÖRÜŞ AÇISI (FOV):  %d°"%zoom,230,274,13,"94a3b8")
 	var fov_sl=make_slider(230,298,334,65,95,1,zoom)
@@ -1455,13 +1455,13 @@ func settings():
 		cfg.set_value("settings","fullscreen",false)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		apply_settings()
-		settings()
+		settings(from_pause)
 	,not is_full)
 	button("Tam Ekran",402,450,162,40,func():
 		cfg.set_value("settings","fullscreen",true)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		apply_settings()
-		settings()
+		settings(from_pause)
 	,is_full)
 	panel(600,118,1,428,"ffffff22")
 	label("FARE & NİŞANGAH",638,114,15,GOLD)
@@ -1478,7 +1478,7 @@ func settings():
 		var cb=button("",cx,234,54,30,func():
 			ch_color=k
 			apply_settings()
-			settings()
+			settings(from_pause)
 		)
 		for st_name in ["normal","hover","pressed","focus"]:
 			var st=StyleBoxFlat.new()
@@ -1530,10 +1530,10 @@ func settings():
 	button("Açık" if ch_dot else "Kapalı",638,474,150,40,func():
 		ch_dot=not ch_dot
 		apply_settings()
-		settings()
+		settings(from_pause)
 	,ch_dot)
 	label("CANLI ÖNİZLEME",834,442,12,"94a3b8")
-	button("Kaydet ve dön",230,572,820,50,menu,true)
+	button("Kaydet ve dön",230,572,820,50,pause_menu if from_pause else menu,true)
 
 func make_slider(x,y,w,min_v,max_v,step_v,val):
 	var sl=HSlider.new()
@@ -1567,10 +1567,11 @@ func pause_menu():
 	label("DURAKLATILDI",230,136,36)
 	if not invite_code.is_empty():
 		label("DAVET KODU:  "+invite_code,230,184,15,BLUE)
-	button("Devam et",230,226,310,56,play,true)
-	button("Silah mağazası",230,296,310,56,shop)
-	button("Yeniden başla",230,366,310,56,start)
-	button("Ana menü",230,436,310,56,menu)
+	button("Devam et",230,222,310,52,play,true)
+	button("Silah mağazası",230,286,310,52,shop)
+	button("Ekran ayarları",230,350,310,52,settings.bind(true))
+	button("Yeniden başla",230,414,310,52,start)
+	button("Ana menü",230,478,310,52,menu)
 	panel(576,118,1,484,"ffffff22")
 	label("FARE & NİŞANGAH AYARLARI",614,118,15,GOLD)
 	var sens_lbl=label("FARE HASSASİYETİ:  %d / 12"%roundi(sensitivity*2000),614,154,13,"94a3b8")

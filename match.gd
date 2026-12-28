@@ -1786,6 +1786,83 @@ func in_base():
 	var base_marker=$Port.get_node(("Blue" if my_team==0 else "Red")+"/Spawn3")
 	return units[0].b.position.distance_to(base_marker.position)<=11.0
 
+func draw_shop_gun(c:Control,w:int):
+	var cols=["687b90","d6c7a3","4d6d7a","4a6f9c","b56e47","567477","c47047","7d9669","a89455","55828c","465d70","3c6280"]
+	var col=Color(cols[w])
+	var dark=Color("0e1824")
+	if w<=1:
+		c.draw_rect(Rect2(18,13,28,7),col)
+		c.draw_rect(Rect2(16,13,30,3),dark)
+		c.draw_rect(Rect2(18,20,8,13),dark)
+		c.draw_rect(Rect2(46,14,6,3),col)
+	elif w in [2,3,11]:
+		c.draw_rect(Rect2(12,15,34,7),col)
+		c.draw_rect(Rect2(6,17,7,10),dark)
+		c.draw_rect(Rect2(46,16,10 if w==11 else 7,4),dark)
+		c.draw_rect(Rect2(16,22,6,11),dark)
+		c.draw_rect(Rect2(30,22,5,13),Color("253445"))
+	elif w==4:
+		c.draw_rect(Rect2(6,16,42,6),col)
+		c.draw_rect(Rect2(48,16,10,4),dark)
+		c.draw_rect(Rect2(8,22,9,10),col)
+		c.draw_rect(Rect2(28,22,12,5),dark)
+	elif w in [7,9]:
+		c.draw_rect(Rect2(20,8,20,5),Color(GOLD))
+		c.draw_rect(Rect2(6,16,40,6),col)
+		c.draw_rect(Rect2(46,17,15,3),dark)
+		c.draw_rect(Rect2(8,22,9,11),col)
+		c.draw_rect(Rect2(26,22,6,10),dark)
+	else:
+		c.draw_rect(Rect2(7,15,38,7),col)
+		c.draw_rect(Rect2(45,16,12 if w==10 else 8,4),dark)
+		c.draw_rect(Rect2(7,22,8,10),col)
+		c.draw_rect(Rect2(18,22,6,10),dark)
+		c.draw_rect(Rect2(28,22,9 if w==8 else 6,13 if w==8 else 11),Color("253445"))
+
+func draw_gear_icon(c:Control,kind:String):
+	match kind:
+		"armor":
+			var col=Color(BLUE)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(6,4),Vector2(11,4),Vector2(14,8),Vector2(17,4),Vector2(22,4),Vector2(24,10),Vector2(22,24),Vector2(6,24),Vector2(4,10)]),Color("1e4e6e"))
+			c.draw_rect(Rect2(8,10,12,11),col)
+		"helmet":
+			c.draw_arc(Vector2(14,15),9,PI,TAU,18,Color(BLUE),5.0,true)
+			c.draw_rect(Rect2(6,15,16,5),Color("2a668c"))
+			c.draw_rect(Rect2(10,12,10,3),Color("9dd9d8"))
+		"he":
+			c.draw_circle(Vector2(14,16),8,Color(RED))
+			c.draw_rect(Rect2(11,5,6,4),Color("94a3b8"))
+			c.draw_arc(Vector2(19,7),3.5,0,TAU,12,Color(GOLD),1.6,true)
+		"smoke":
+			c.draw_rect(Rect2(9,9,10,15),Color("64748b"))
+			c.draw_rect(Rect2(11,5,6,4),Color("cbd5e1"))
+			c.draw_circle(Vector2(18,8),4,Color("cbd5e1"))
+			c.draw_circle(Vector2(22,11),3,Color("94a3b8"))
+		"flash":
+			c.draw_rect(Rect2(9,9,10,15),Color("e2e8f0"))
+			c.draw_rect(Rect2(11,5,6,4),Color(GOLD))
+			c.draw_line(Vector2(14,2),Vector2(14,8),Color(GOLD),2.0)
+			c.draw_line(Vector2(20,5),Vector2(24,3),Color(GOLD),2.0)
+		"ammo":
+			for k in 3:
+				c.draw_rect(Rect2(6+k*6,10,4,14),Color(GOLD))
+				c.draw_rect(Rect2(6+k*6,6,4,4),Color("d97706"))
+
+func gear_btn(txt,x,y,w,h,kind,action):
+	var b=button(txt,x,y,w,h,action)
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size",14)
+	for st_name in ["normal","hover","pressed","focus"]:
+		var st=b.get_theme_stylebox(st_name)
+		if st is StyleBoxFlat: st.content_margin_left=36
+	var ic=Control.new()
+	ic.position=Vector2(6,(h-28)*.5)
+	ic.size=Vector2(28,28)
+	ic.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	ic.draw.connect(draw_gear_icon.bind(ic,kind))
+	b.add_child(ic)
+	return b
+
 func shop():
 	clear("shop")
 	var at_base=in_base()
@@ -1802,18 +1879,25 @@ func shop():
 		var y=126+floori(w/2.)*64
 		var a=GUNS[w]
 		panel(x,y,512,56,"1a3042" if w!=weapon else "24536b")
-		label("%02d   %s"%[w+1,a[0]],x+12,y+4,17)
-		label("Hasar %s   •   Şarjör %d   •   %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+12,y+28,13,"b9ceda")
+		panel(x+8,y+6,66,44,"091420")
+		var gc=Control.new()
+		gc.position=Vector2(x+8,y+6)
+		gc.size=Vector2(66,44)
+		gc.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		gc.draw.connect(draw_shop_gun.bind(gc,w))
+		$UI.add_child(gc)
+		label("%02d   %s"%[w+1,a[0]],x+84,y+4,17)
+		label("Hasar %s  •  Şarjör %d  •  %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+84,y+28,13,"b9ceda")
 		var txt=("Seçili" if w==weapon else "Kuşan") if owned.has(w) else str(a[1])+" ₺"
 		var b=button(txt,x+388,y+9,112,38,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
 		b.disabled=not at_base or (not owned.has(w) and funds<a[1])
-	button("Yelek • 350₺",120,526,158,48,buy_gear.bind("armor")).disabled=not at_base or funds<350 or armor>=100
-	button("Kask • 250₺",288,526,158,48,buy_gear.bind("helmet")).disabled=not at_base or funds<250 or helmet
-	button("Bomba • 250₺",456,526,158,48,buy_gear.bind("he")).disabled=not at_base or funds<250 or he_count>=2
-	button("Sis • 200₺",624,526,144,48,buy_gear.bind("smoke")).disabled=not at_base or funds<200 or smoke_count>=2
-	button("Flaş • 200₺",778,526,144,48,buy_gear.bind("flash")).disabled=not at_base or funds<200 or flash_count>=2
+	gear_btn("Yelek • 350₺",120,526,162,48,"armor",buy_gear.bind("armor")).disabled=not at_base or funds<350 or armor>=100
+	gear_btn("Kask • 250₺",290,526,154,48,"helmet",buy_gear.bind("helmet")).disabled=not at_base or funds<250 or helmet
+	gear_btn("Bomba • 250₺",452,526,162,48,"he",buy_gear.bind("he")).disabled=not at_base or funds<250 or he_count>=2
+	gear_btn("Sis • 200₺",622,526,144,48,"smoke",buy_gear.bind("smoke")).disabled=not at_base or funds<200 or smoke_count>=2
+	gear_btn("Flaş • 200₺",774,526,146,48,"flash",buy_gear.bind("flash")).disabled=not at_base or funds<200 or flash_count>=2
 	var cw=maxi(0,weapon)
-	button("Mermi • 100₺",932,526,228,48,restock).disabled=not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4
+	gear_btn("Mermi • 100₺",928,526,232,48,"ammo",restock).disabled=not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4
 	label("1 Tabanca  •  2 Silah  •  3 Bıçak  •  4 Bomba  •  5 Sis  •  6 Flaş",120,602,15,"cbd5e1")
 	button("OYUNA DÖN   [ B ]",842,592,318,56,play,true)
 

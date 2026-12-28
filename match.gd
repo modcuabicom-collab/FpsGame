@@ -38,6 +38,7 @@ var online_room=-1
 var remote_players={}
 var relay_timer=0.0
 var room_req:HTTPRequest
+var report_req:HTTPRequest
 var room_name=""
 var room_map=0
 var room_max=10
@@ -588,6 +589,9 @@ func setup_network():
 	room_req.timeout=5.0
 	add_child(room_req)
 	room_req.request_completed.connect(_on_room_done)
+	report_req=HTTPRequest.new()
+	report_req.timeout=5.0
+	add_child(report_req)
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
 	add_child(notify_layer)
@@ -1432,20 +1436,61 @@ func play():
 	panel(638,358,4,4,"08131c")
 	panel(639,359,2,2,GOLD)
 	hud.hit=label("×",627,334,36,GOLD)
-	board=panel(311,113,658,490,"07121bf5")
+	board=panel(200,86,880,548,"06101bf5")
+	board.mouse_filter=Control.MOUSE_FILTER_STOP
+	var top_bar=panel(0,0,880,3,GOLD)
+	top_bar.reparent(board)
+	var b_title=label("SKOR TABLOSU   •   "+MAPS[selected].to_upper(),24,18,22,GOLD)
+	b_title.reparent(board)
+	var b_hint=label("[ F ]  İmleci Aç & Şikayet Et",580,22,14,"94a3b8")
+	b_hint.reparent(board)
+	var hdr=panel(20,56,840,32,"0d1d2e")
+	hdr.reparent(board)
+	for col in [[20,"OYUNCU"],[260,"TAKIM"],[410,"ELEME"],[510,"ÖLÜM"],[610,"K/D"],[720,"İŞLEM"]]:
+		var hl=label(col[1],0,0,13,"94a3b8")
+		hl.reparent(hdr)
+		hl.position=Vector2(col[0],7)
 	tab_rows=[]
-	var title=label("OYUNCU                                       ELEME                 ÖLÜM",365,145,17,GOLD)
-	title.reparent(board)
-	title.position=Vector2(56,32)
 	for i in 10:
-		var row=[]
-		for x in [56,353,493]:
-			var l=label("",0,0,18,BLUE if i<5 else RED)
-			l.reparent(board)
-			l.position=Vector2(x,79+i*38)
+		var rbg=panel(20,94+i*43,840,38,"0b1725" if i%2==0 else "102032")
+		rbg.reparent(board)
+		var bar=panel(0,0,4,38,BLUE)
+		bar.reparent(rbg)
+		var row=[bar]
+		for x in [18,258,408,508,608]:
+			var l=label("",0,0,16,"ffffff")
+			l.reparent(rbg)
+			l.position=Vector2(x,7)
 			row.append(l)
+		if i>0:
+			var rb=button("Şikayet Et",0,0,112,28,report_menu.bind(i))
+			rb.reparent(rbg)
+			rb.position=Vector2(716,5)
+			rb.add_theme_font_size_override("font_size",13)
+			row.append(rb)
 		tab_rows.append(row)
 	update_ui()
+
+func report_menu(target_idx):
+	clear("pause")
+	var target_name=NAMES[target_idx]
+	panel(360,150,560,400)
+	label("OYUNCU ŞİKAYET ET",404,184,28,GOLD)
+	label("Şikayet edilen:  "+target_name,404,228,16,RED)
+	var reasons=["Hile / Aimbot / Wallhack","Küfür / Hakaret","Takım Bozma / AFK"]
+	for k in reasons.size():
+		button(reasons[k],404,274+k*56,472,46,func():
+			send_report(target_name,reasons[k])
+			play()
+		)
+	button("İptal",404,458,472,46,play,true)
+
+func send_report(target_name,reason):
+	if not is_instance_valid(report_req): return
+	report_req.cancel_request()
+	var body=JSON.stringify({"reporter":player_name,"target":target_name,"reason":reason,"map":MAPS[selected]})
+	report_req.request(server_url+"/api/report",["Content-Type: application/json"],HTTPClient.METHOD_POST,body)
+	show_banner("ŞİKAYET GÖNDERİLDİ","%s (%s) admin paneline iletildi."%[target_name,reason])
 
 func update_ui():
 	var u=units[0]
@@ -1488,12 +1533,24 @@ func update_ui():
 	for item in hud.reticle:
 		item[0].position=Vector2(640,360)-item[0].size*.5+item[1]*(8+kick*150+u.b.velocity.length()*.55)
 		item[2].position=item[0].position-Vector2.ONE
-	board.visible=Input.is_key_pressed(KEY_TAB)
+	var tab_open=Input.is_key_pressed(KEY_TAB)
+	board.visible=tab_open
+	if not tab_open and mode=="play" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 	if board.visible:
 		for i in 10:
-			tab_rows[i][0].text=NAMES[i]
-			tab_rows[i][1].text=str(units[i].kills)
-			tab_rows[i][2].text=str(units[i].deaths)
+			var tu=units[i]
+			var tc=BLUE if tu.team==0 else RED
+			tab_rows[i][0].color=Color(tc)
+			tab_rows[i][1].text=NAMES[i]
+			tab_rows[i][1].add_theme_color_override("font_color",Color(tc))
+			tab_rows[i][2].text="MAVİ" if tu.team==0 else "KIRMIZI"
+			tab_rows[i][2].add_theme_color_override("font_color",Color(tc))
+			tab_rows[i][3].text=str(tu.kills)
+			tab_rows[i][4].text=str(tu.deaths)
+			tab_rows[i][5].text="%.2f"%(float(tu.kills)/maxf(1.0,float(tu.deaths)))
+			if tab_rows[i].size()>6:
+				tab_rows[i][6].visible=tu.b.visible or tu.kills>0 or tu.deaths>0
 
 func finish():
 	if not logged_user.is_empty():
@@ -1532,6 +1589,9 @@ func _unhandled_input(e):
 		match e.keycode:
 			KEY_ESCAPE: pause_menu()
 			KEY_B: shop()
+			KEY_F:
+				if Input.is_key_pressed(KEY_TAB):
+					Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 			KEY_1: equip(0)
 			KEY_2: equip(spare)
 			KEY_R: reload_gun()

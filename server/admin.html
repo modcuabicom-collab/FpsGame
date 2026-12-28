@@ -44,6 +44,21 @@
   </div>
 
   <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h3 style="margin:0;color:#f5a623;">Gelen Şikayetler (Raporlar)</h3>
+      <button class="red" onclick="clearReports()">Tümünü Temizle</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Tarih</th><th>Şikayet Eden</th><th>Şikayet Edilen</th><th>Sebep</th><th>Harita</th><th>İşlem</th>
+        </tr>
+      </thead>
+      <tbody id="rbody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
     <h3 style="margin-top:0;color:#46c9ff;">Kayıtlı Oyuncular</h3>
     <table>
       <thead>
@@ -85,6 +100,30 @@ async function loadUsers() {
       </td>
     </tr>
   `).join("");
+  const r2 = await fetch("/api/admin/reports", { headers: { "x-admin-key": key() } });
+  const d2 = await r2.json();
+  if (r2.ok) {
+    document.getElementById("rbody").innerHTML = (d2.reports || []).map(rep => `
+      <tr>
+        <td>${new Date(rep.createdAt).toLocaleString("tr-TR")}</td>
+        <td>${rep.reporter}</td>
+        <td><b style="color:#ff6355;">${rep.target}</b></td>
+        <td>${rep.reason}</td>
+        <td>${rep.map}</td>
+        <td class="row">
+          <button class="red" onclick="banUser('${rep.target.toLowerCase()}')">Banla</button>
+          <button onclick="document.getElementById('notifTarget').value='${rep.target.toLowerCase()}'">Bildirim</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="6" style="color:#94a3b8;">Henüz şikayet yok.</td></tr>`;
+  }
+}
+
+async function clearReports() {
+  const r = await fetch("/api/admin/reports/clear", { method: "POST", headers: { "x-admin-key": key() } });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+  loadUsers();
 }
 
 async function banUser(u) {

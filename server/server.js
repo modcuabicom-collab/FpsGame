@@ -15,7 +15,8 @@ app.use(express.json());
 // Kalıcı veri yükleme / kaydetme
 let db = {
   users: {},          // key: lowercase username
-  notifications: []   // global/queued notifications
+  notifications: [],  // global/queued notifications
+  reports: []         // player reports
 };
 
 function loadDB() {
@@ -24,6 +25,7 @@ function loadDB() {
       db = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
       if (!db.users) db.users = {};
       if (!db.notifications) db.notifications = [];
+      if (!db.reports) db.reports = [];
     }
   } catch (e) {
     console.error("DB load error:", e);
@@ -241,6 +243,39 @@ function requireAdmin(req, res, next) {
   if (key !== ADMIN_KEY) return res.status(401).json({ error: "Yetkisiz erişim (ADMIN_KEY hatalı)." });
   next();
 }
+
+// Şikayet Gönder
+app.post("/api/report", (req, res) => {
+  const reporter = String(req.body.reporter || "Misafir").trim().slice(0, 16);
+  const target = String(req.body.target || "").trim().slice(0, 16);
+  const reason = String(req.body.reason || "Kural ihlali").trim().slice(0, 80);
+  const map = String(req.body.map || "Bilinmiyor").trim().slice(0, 24);
+  if (!target) return res.status(400).json({ error: "Şikayet edilen oyuncu belirtilmeli." });
+  const rep = {
+    id: Date.now(),
+    reporter,
+    target,
+    reason,
+    map,
+    createdAt: new Date().toISOString()
+  };
+  db.reports.unshift(rep);
+  if (db.reports.length > 100) db.reports.pop();
+  saveDB();
+  res.json({ ok: true, report: rep });
+});
+
+// Admin: Şikayetleri Listele
+app.get("/api/admin/reports", requireAdmin, (req, res) => {
+  res.json({ reports: db.reports || [] });
+});
+
+// Admin: Şikayetleri Temizle
+app.post("/api/admin/reports/clear", requireAdmin, (req, res) => {
+  db.reports = [];
+  saveDB();
+  res.json({ ok: true, message: "Tüm şikayetler temizlendi." });
+});
 
 // Admin: Tüm Kullanıcıları Listele
 app.get("/api/admin/users", requireAdmin, (req, res) => {

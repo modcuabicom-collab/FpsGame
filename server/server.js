@@ -331,6 +331,23 @@ app.post("/api/admin/unban", requireAdmin, (req, res) => {
   res.json({ ok: true, message: `${u.name} banı kaldırıldı.` });
 });
 
+// Admin: Kullanıcı Sil
+app.post("/api/admin/delete", requireAdmin, (req, res) => {
+  const key = String(req.body.username || "").trim().toLowerCase();
+  const u = db.users[key];
+  if (!u) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
+
+  const name = u.name;
+  delete db.users[key];
+  saveDB();
+
+  sendToUser(key, { type: "banned", reason: "Hesabınız admin tarafından silindi." });
+  for (const [ws, info] of clients.entries()) {
+    if (info.user === key) ws.close(4004, "Deleted");
+  }
+  res.json({ ok: true, message: `${name} hesabı kalıcı olarak silindi.` });
+});
+
 // Admin: Bildirim Gönder (Herkese veya Tek Kullanıcıya)
 app.post("/api/admin/notify", requireAdmin, (req, res) => {
   const target = String(req.body.target || "all").trim().toLowerCase();

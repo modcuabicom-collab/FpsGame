@@ -117,6 +117,7 @@ async function loadUsers() {
           : `<button class="red" onclick="banUser('${u.key}')">Banla</button>`}
         <button onclick="document.getElementById('notifTarget').value='${u.key}'">Bildirim</button>
         <button class="gold" onclick="document.getElementById('trollTarget').value='${u.key}'">Trolle</button>
+        <button class="red" onclick="deleteUser('${u.key}','${u.name}')">Sil</button>
       </td>
     </tr>
   `).join("");
@@ -173,6 +174,18 @@ async function banUser(u) {
 
 async function unban(u) {
   const r = await fetch("/api/admin/unban", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": key() },
+    body: JSON.stringify({ username: u })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+  loadUsers();
+}
+
+async function deleteUser(u, name) {
+  if (!confirm(`${name} hesabını kalıcı olarak silmek istediğine emin misin?`)) return;
+  const r = await fetch("/api/admin/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-key": key() },
     body: JSON.stringify({ username: u })

@@ -193,7 +193,7 @@ func soldier(i):
 
 func spawn(i):
 	var u=units[i]
-	if i>0 and online_room>=0 and room_max_players==2 and not (i in remote_players.values()):
+	if i>0 and online_room>=0 and not (i in remote_players.values()):
 		u.b.hide()
 		u.b.collision_layer=0
 		u.hp=0
@@ -1173,6 +1173,10 @@ func online_menu(refresh_list=true):
 	if not online_status.is_empty(): label(online_status,184,592,15,GOLD)
 
 func create_room_menu():
+	if logged_user.is_empty():
+		auth_msg="Oda kurmak için önce üye olup giriş yapmalısın."
+		profile()
+		return
 	clear("online")
 	if room_name.is_empty(): room_name=(player_name if player_name!="SEN" else "Oyuncu")+"'in Odası"
 	panel(200,56,880,608)
@@ -1439,32 +1443,32 @@ func play():
 	board=panel(200,86,880,548,"06101bf5")
 	board.mouse_filter=Control.MOUSE_FILTER_STOP
 	var top_bar=panel(0,0,880,3,GOLD)
-	top_bar.reparent(board)
+	top_bar.reparent(board,false)
 	var b_title=label("SKOR TABLOSU   •   "+MAPS[selected].to_upper(),24,18,22,GOLD)
-	b_title.reparent(board)
-	var b_hint=label("[ F ]  İmleci Aç & Şikayet Et",580,22,14,"94a3b8")
-	b_hint.reparent(board)
+	b_title.reparent(board,false)
+	var b_hint=label("[ F ]  İmleci Aç & Şikayet Et",630,22,14,"94a3b8")
+	b_hint.reparent(board,false)
 	var hdr=panel(20,56,840,32,"0d1d2e")
-	hdr.reparent(board)
+	hdr.reparent(board,false)
 	for col in [[20,"OYUNCU"],[260,"TAKIM"],[410,"ELEME"],[510,"ÖLÜM"],[610,"K/D"],[720,"İŞLEM"]]:
 		var hl=label(col[1],0,0,13,"94a3b8")
-		hl.reparent(hdr)
+		hl.reparent(hdr,false)
 		hl.position=Vector2(col[0],7)
 	tab_rows=[]
 	for i in 10:
 		var rbg=panel(20,94+i*43,840,38,"0b1725" if i%2==0 else "102032")
-		rbg.reparent(board)
+		rbg.reparent(board,false)
 		var bar=panel(0,0,4,38,BLUE)
-		bar.reparent(rbg)
+		bar.reparent(rbg,false)
 		var row=[bar]
 		for x in [18,258,408,508,608]:
 			var l=label("",0,0,16,"ffffff")
-			l.reparent(rbg)
+			l.reparent(rbg,false)
 			l.position=Vector2(x,7)
 			row.append(l)
 		if i>0:
 			var rb=button("Şikayet Et",0,0,112,28,report_menu.bind(i))
-			rb.reparent(rbg)
+			rb.reparent(rbg,false)
 			rb.position=Vector2(716,5)
 			rb.add_theme_font_size_override("font_size",13)
 			row.append(rb)
@@ -1540,6 +1544,9 @@ func update_ui():
 	if board.visible:
 		for i in 10:
 			var tu=units[i]
+			var show_row=online_room<0 or i==0 or i in remote_players.values()
+			tab_rows[i][0].get_parent().visible=show_row
+			if not show_row: continue
 			var tc=BLUE if tu.team==0 else RED
 			tab_rows[i][0].color=Color(tc)
 			tab_rows[i][1].text=NAMES[i]
@@ -1657,7 +1664,7 @@ func _physics_process(d):
 						server_offset_ms=float(pkt.get("now",0))-Time.get_unix_time_from_system()*1000.0
 						room_start_ms=float(pkt.get("roundStartAt",0))
 						room_max_players=int(pkt.get("maxPlayers",10))
-						if room_max_players==2:
+						if online_room>=0:
 							for k in range(1,10):
 								if not (k in remote_players.values()):
 									units[k].b.hide()
@@ -1668,7 +1675,7 @@ func _physics_process(d):
 						var from_id=str(pkt.get("from",""))
 						if not from_id.is_empty():
 							if not remote_players.has(from_id):
-								var slot=5+(remote_players.size()%5)
+								var slot=1+(remote_players.size()%9)
 								remote_players[from_id]=slot
 								NAMES[slot]=str(pkt.get("name",from_id))
 							var rslot=int(remote_players[from_id])
@@ -1728,8 +1735,8 @@ func _physics_process(d):
 		if u.dead>0:
 			u.dead-=d
 			if u.dead<=0: spawn(i)
-		elif i:
-			if not (online_room>=0 and i in remote_players.values()): bot(i,d)
+		elif i and online_room<0:
+			bot(i,d)
 		else: player(d)
 		if scores.max()>=LIMIT or remaining<=0:
 			finish()

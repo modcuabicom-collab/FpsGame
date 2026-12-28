@@ -45,6 +45,16 @@ var room_map=0
 var room_max=10
 var invite_code=""
 var join_code=""
+var chat_open=false
+var chat_log=[]
+var chat_input:LineEdit
+var voice_on=false
+var voice_timer=0.0
+var mic_player:AudioStreamPlayer
+var mic_capture:AudioEffectCapture
+var voice_players={}
+var speaking_name=""
+var speaking_timer=0.0
 var my_team=0
 var my_ws_uid=""
 var room_max_players=10
@@ -605,7 +615,57 @@ func setup_network():
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
 	add_child(notify_layer)
+	setup_voice()
 	if not logged_user.is_empty(): ws_connect()
+
+func setup_voice():
+	var bus_idx=AudioServer.bus_count
+	AudioServer.add_bus(bus_idx)
+	AudioServer.set_bus_name(bus_idx,"MicBus")
+	AudioServer.set_bus_mute(bus_idx,true)
+	mic_capture=AudioEffectCapture.new()
+	mic_capture.buffer_length=0.5
+	AudioServer.add_bus_effect(bus_idx,mic_capture)
+	mic_player=AudioStreamPlayer.new()
+	mic_player.stream=AudioStreamMicrophone.new()
+	mic_player.bus="MicBus"
+	add_child(mic_player)
+
+func toggle_voice():
+	voice_on=not voice_on
+	if is_instance_valid(mic_player):
+		if voice_on:
+			if mic_capture: mic_capture.clear_buffer()
+			mic_player.play()
+		else:
+			mic_player.stop()
+
+func play_voice(from_id,b64,rate):
+	if b64.is_empty(): return
+	var raw=Marshalls.base64_to_raw(b64)
+	if raw.size()<4: return
+	if not voice_players.has(from_id):
+		var vp=AudioStreamPlayer.new()
+		var gen=AudioStreamGenerator.new()
+		gen.mix_rate=clampi(int(rate),8000,48000)
+		gen.buffer_length=0.5
+		vp.stream=gen
+		vp.volume_db=4.0
+		add_child(vp)
+		vp.play()
+		voice_players[from_id]=vp
+	var p:AudioStreamPlayer=voice_players[from_id]
+	if not p.playing: p.play()
+	var pb=p.get_stream_playback() as AudioStreamGeneratorPlayback
+	if not pb: return
+	var n=raw.size()/2
+	if not pb.can_push_buffer(n): return
+	var frames=PackedVector2Array()
+	frames.resize(n)
+	for k in n:
+		var s=float(raw.decode_s16(k*2))/32767.0
+		frames[k]=Vector2(s,s)
+	pb.push_buffer(frames)
 
 func ws_connect(server_id=-1):
 	var uid=logged_user if not logged_user.is_empty() else ("misafir_%d"%(randi()%9000+1000) if server_id>=0 else "")
@@ -1316,8 +1376,8 @@ func controls():
 	clear("info")
 	panel(280,72,720,576)
 	label("KONTROLLER",335,111,32,GOLD)
-	var keys=["W A S D  /  Shift","Fare 1  /  Fare 2","R  /  B","1  /  2  /  Tekerlek","Boşluk  /  Ctrl","Tab  /  Esc","Radar"]
-	var hints=["Hareket  /  Koş","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Skor tablosu  /  Duraklat","Ateş eden rakipler kısa süre görünür"]
+	var keys=["W A S D  /  Shift","Fare 1  /  Fare 2","R  /  B","1  /  2  /  Tekerlek","Boşluk  /  Ctrl","T  /  U","Tab  /  Esc"]
+	var hints=["Hareket  /  Koş","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Sesli Sohbet  /  Yazılı Sohbet","Skor tablosu  /  Duraklat"]
 	for i in keys.size():
 		label(keys[i],335,187+48*i,18,BLUE)
 		label(hints[i],561,187+48*i,18)
@@ -1512,6 +1572,26 @@ func play():
 	panel(638,358,4,4,"08131c")
 	panel(639,359,2,2,GOLD)
 	hud.hit=label("×",627,334,36,GOLD)
+	hud.speak_lbl=label("",30,392,15,GOLD)
+	hud.chat_lbls=[]
+	for ci in 5:
+		var cl=label("",30,418+ci*22,14,"ffffff")
+		hud.chat_lbls.append(cl)
+	hud.voice_lbl=label("[ T ]  Mikrofon Kapalı   •   [ U ]  Sohbet",30,532,13,"94a3b8")
+	chat_input=styled_input(30,552,380,34,"","Mesaj yaz ve Enter'a bas...")
+	chat_input.max_length=80
+	chat_input.add_theme_font_size_override("font_size",14)
+	chat_input.text_submitted.connect(func(txt):
+		var msg=txt.strip_edges()
+		if not msg.is_empty():
+			chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":player_name,"team":my_team,"msg":msg})
+			if chat_log.size()>5: chat_log.pop_front()
+			if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"chat","name":player_name,"team":my_team,"msg":msg}))
+		close_chat()
+	)
+	chat_input.hide()
+	chat_open=false
 	board=panel(200,86,880,548,"06101bf5")
 	board.mouse_filter=Control.MOUSE_FILTER_STOP
 	var top_bar=panel(0,0,880,3,GOLD)
@@ -1625,8 +1705,22 @@ func update_ui():
 		item[2].position=item[0].position-Vector2.ONE
 	var tab_open=Input.is_key_pressed(KEY_TAB)
 	board.visible=tab_open
-	if not tab_open and mode=="play" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
+	if not tab_open and not chat_open and mode=="play" and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	var now_s=Time.get_ticks_msec()*.001
+	var active_chat=[]
+	for cm in chat_log:
+		if cm.t>now_s: active_chat.append(cm)
+	for ci in 5:
+		if ci<active_chat.size():
+			var cm=active_chat[ci]
+			hud.chat_lbls[ci].text="%s: %s"%[cm.name,cm.msg]
+			hud.chat_lbls[ci].add_theme_color_override("font_color",Color(BLUE if int(cm.team)==0 else RED))
+		else:
+			hud.chat_lbls[ci].text=""
+	hud.voice_lbl.text=("[ T ]  Mikrofon AÇIK" if voice_on else "[ T ]  Mikrofon Kapalı")+"   •   [ U ]  Sohbet"
+	hud.voice_lbl.add_theme_color_override("font_color",Color("4ade80" if voice_on else "94a3b8"))
+	hud.speak_lbl.text=("🔊  %s konuşuyor..."%speaking_name) if speaking_timer>0 else ""
 	if board.visible:
 		for i in 10:
 			var tu=units[i]
@@ -1668,10 +1762,28 @@ func finish():
 	button("Tekrar oyna",340,580,280,57,start,true)
 	button("Ana menü",644,580,280,57,menu)
 
+func open_chat():
+	if not is_instance_valid(chat_input): return
+	chat_open=true
+	chat_input.text=""
+	chat_input.show()
+	chat_input.grab_focus()
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+
+func close_chat():
+	chat_open=false
+	if is_instance_valid(chat_input):
+		chat_input.release_focus()
+		chat_input.hide()
+	if mode=="play": Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+
 func _unhandled_input(e):
-	if mode=="play" and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+	if mode=="play" and not chat_open and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		equip(0 if weapon else spare)
 	if e is InputEventKey and e.pressed and not e.echo:
+		if chat_open:
+			if e.keycode==KEY_ESCAPE: close_chat()
+			return
 		if mode in ["info","online"] and e.keycode==KEY_ESCAPE:
 			menu()
 			return
@@ -1682,13 +1794,15 @@ func _unhandled_input(e):
 		match e.keycode:
 			KEY_ESCAPE: pause_menu()
 			KEY_B: shop()
+			KEY_T: toggle_voice()
+			KEY_U: open_chat()
 			KEY_F:
 				if Input.is_key_pressed(KEY_TAB):
 					Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 			KEY_1: equip(0)
 			KEY_2: equip(spare)
 			KEY_R: reload_gun()
-	if mode=="play" and e is InputEventMouseMotion and units[0].hp>0:
+	if mode=="play" and not chat_open and e is InputEventMouseMotion and units[0].hp>0:
 		var f=sensitivity*cam.fov/75
 		units[0].b.rotate_y(-e.relative.x*f)
 		cam.rotation.x=clampf(cam.rotation.x-e.relative.y*f,-1.48,1.48)
@@ -1814,6 +1928,35 @@ func _physics_process(d):
 											if not logged_user.is_empty(): acc_deaths+=1
 								"fire":
 									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
+								"chat":
+									chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":str(pkt.get("name",NAMES[rslot])),"team":int(pkt.get("team",ru.team)),"msg":str(pkt.get("msg",""))})
+									if chat_log.size()>5: chat_log.pop_front()
+								"voice":
+									speaking_name=str(pkt.get("name",NAMES[rslot]))
+									speaking_timer=0.8
+									play_voice(from_id,str(pkt.get("pcm","")),int(pkt.get("rate",16000)))
+	if speaking_timer>0: speaking_timer-=d
+	if voice_on and online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN and mic_capture:
+		voice_timer+=d
+		if voice_timer>=0.08:
+			voice_timer=0.0
+			var avail=mic_capture.get_frames_available()
+			if avail>=1024:
+				var buf=mic_capture.get_buffer(mini(avail,4096))
+				var step=maxi(1,roundi(AudioServer.get_mix_rate()/16000.0))
+				var out_n=buf.size()/step
+				if out_n>0:
+					var pcm=PackedByteArray()
+					pcm.resize(out_n*2)
+					var peak=0.0
+					for k in out_n:
+						var v=(buf[k*step].x+buf[k*step].y)*.5
+						peak=maxf(peak,absf(v))
+						pcm.encode_s16(k*2,clampi(int(v*32767.0),-32768,32767))
+					if peak>0.012:
+						speaking_name=player_name
+						speaking_timer=0.4
+						ws_peer.send_text(JSON.stringify({"type":"relay","kind":"voice","name":player_name,"rate":int(AudioServer.get_mix_rate()/step),"pcm":Marshalls.raw_to_base64(pcm)}))
 	if online_room>=0 and mode in ["play","pause","shop"]:
 		for rslot in remote_targets:
 			var ru=units[int(rslot)]
@@ -1869,7 +2012,7 @@ func _physics_process(d):
 		elif i and online_room<0:
 			bot(i,d)
 		elif i==0:
-			if mode=="play": player(d)
+			if mode=="play" and not chat_open: player(d)
 			else:
 				u.b.velocity=Vector3(0,u.b.velocity.y-20*d,0)
 				u.b.move_and_slide()

@@ -288,26 +288,49 @@ app.post("/api/admin/reports/clear", requireAdmin, (req, res) => {
   res.json({ ok: true, message: "Tüm şikayetler temizlendi." });
 });
 
-// Admin: Tüm Kullanıcıları Listele
+// Admin: Tüm Kullanıcıları Listele (Kayıtlı + Anlık Bağlı Oyuncular)
 app.get("/api/admin/users", requireAdmin, (req, res) => {
-  const onlineSet = new Set();
+  const onlineMap = new Map();
   for (const info of clients.values()) {
-    if (info.user) onlineSet.add(info.user);
+    if (info.user) onlineMap.set(info.user, info);
   }
-  const list = Object.entries(db.users).map(([key, u]) => ({
-    key,
-    name: u.name,
-    level: calcLevel(u.xp),
-    kills: u.kills,
-    deaths: u.deaths,
-    kd: (u.kills / Math.max(1, u.deaths)).toFixed(2),
-    matches: u.matches,
-    wins: u.wins,
-    banned: !!u.banned,
-    banReason: u.banReason || "",
-    online: onlineSet.has(key),
-    lastSeen: u.lastSeen
-  }));
+  const seen = new Set();
+  const list = Object.entries(db.users).map(([key, u]) => {
+    seen.add(key);
+    return {
+      key,
+      name: u.name,
+      level: calcLevel(u.xp),
+      kills: u.kills,
+      deaths: u.deaths,
+      kd: (u.kills / Math.max(1, u.deaths)).toFixed(2),
+      matches: u.matches,
+      wins: u.wins,
+      banned: !!u.banned,
+      banReason: u.banReason || "",
+      online: onlineMap.has(key),
+      lastSeen: u.lastSeen
+    };
+  });
+  for (const [key, info] of onlineMap.entries()) {
+    if (!seen.has(key)) {
+      list.unshift({
+        key,
+        name: info.name || key,
+        level: 1,
+        kills: 0,
+        deaths: 0,
+        kd: "0.00",
+        matches: 0,
+        wins: 0,
+        banned: false,
+        banReason: "",
+        online: true,
+        lastSeen: new Date().toISOString()
+      });
+    }
+  }
+  list.sort((a, b) => Number(b.online) - Number(a.online));
   res.json({ users: list });
 });
 

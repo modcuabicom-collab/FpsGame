@@ -2202,22 +2202,98 @@ func spawn_grenade(gtype,o,v,mine):
 	m.position=o
 	grenades.append({"n":m,"type":gtype,"vel":v,"t":1.5 if gtype==0 else (1.1 if gtype==1 else 1.25),"mine":mine})
 
+func spawn_fx(pos,kind):
+	var root=Node3D.new()
+	add_child(root)
+	root.position=pos
+	var p=GPUParticles3D.new()
+	var pm=ParticleProcessMaterial.new()
+	var mesh=SphereMesh.new()
+	var mat=StandardMaterial3D.new()
+	p.one_shot=true
+	p.explosiveness=0.95
+	if kind==0:
+		p.amount=44
+		p.lifetime=0.75
+		pm.direction=Vector3.UP
+		pm.spread=180.0
+		pm.initial_velocity_min=6.0
+		pm.initial_velocity_max=16.0
+		pm.gravity=Vector3(0,-10.0,0)
+		pm.scale_min=0.4
+		pm.scale_max=1.3
+		mat.albedo_color=Color("ff8c24")
+		mat.emission_enabled=true
+		mat.emission=Color("ff5500")*3.0
+		mesh.radius=0.14
+		mesh.height=0.28
+		var dp=GPUParticles3D.new()
+		var dpm=ParticleProcessMaterial.new()
+		var dm=SphereMesh.new()
+		var dmat=StandardMaterial3D.new()
+		dp.one_shot=true
+		dp.explosiveness=0.9
+		dp.amount=20
+		dp.lifetime=1.4
+		dpm.direction=Vector3.UP
+		dpm.spread=120.0
+		dpm.initial_velocity_min=2.0
+		dpm.initial_velocity_max=6.0
+		dpm.gravity=Vector3(0,1.5,0)
+		dmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		dmat.albedo_color=Color(0.22,0.24,0.27,0.75)
+		dm.radius=0.45
+		dm.height=0.9
+		dm.material=dmat
+		dp.process_material=dpm
+		dp.draw_pass_1=dm
+		dp.emitting=true
+		root.add_child(dp)
+	else:
+		p.amount=34
+		p.lifetime=0.45
+		pm.spread=180.0
+		pm.initial_velocity_min=8.0
+		pm.initial_velocity_max=18.0
+		pm.gravity=Vector3.ZERO
+		mat.albedo_color=Color("ffffff")
+		mat.emission_enabled=true
+		mat.emission=Color("e0f7ff")*4.0
+		mesh.radius=0.1
+		mesh.height=0.2
+	mesh.material=mat
+	p.process_material=pm
+	p.draw_pass_1=mesh
+	p.emitting=true
+	root.add_child(p)
+	get_tree().create_timer(1.7).timeout.connect(root.queue_free)
+
 func spawn_smoke(pos):
 	var root=Node3D.new()
 	add_child(root)
 	root.position=pos
-	var mat=StandardMaterial3D.new()
-	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color=Color(0.72,0.77,0.82,0.78)
-	for k in 7:
-		var m=MeshInstance3D.new()
-		var sp=SphereMesh.new()
-		sp.radius=randf_range(1.6,2.5)
-		sp.height=sp.radius*2.0
-		m.mesh=sp
-		m.material_override=mat
-		m.position=Vector3(randf_range(-1.8,1.8),randf_range(0.5,2.2),randf_range(-1.8,1.8))
-		root.add_child(m)
+	var sp=GPUParticles3D.new()
+	var spm=ParticleProcessMaterial.new()
+	var smesh=SphereMesh.new()
+	var smat=StandardMaterial3D.new()
+	sp.amount=60
+	sp.lifetime=3.0
+	spm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	spm.emission_sphere_radius=2.1
+	spm.direction=Vector3.UP
+	spm.spread=45.0
+	spm.initial_velocity_min=0.3
+	spm.initial_velocity_max=0.9
+	spm.gravity=Vector3(0,0.25,0)
+	smat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.albedo_color=Color(0.74,0.78,0.83,0.68)
+	smesh.radius=1.05
+	smesh.height=2.1
+	smesh.material=smat
+	sp.process_material=spm
+	sp.draw_pass_1=smesh
+	sp.emitting=true
+	root.add_child(sp)
 	smokes.append({"n":root,"t":10.0})
 
 func player(d):
@@ -2489,6 +2565,7 @@ func _physics_process(d):
 			g.n.queue_free()
 			grenades.remove_at(gi)
 			if g.type==0:
+				spawn_fx(gp,0)
 				units[0].sound.stream=boom_sound
 				units[0].sound.volume_db=-2
 				units[0].sound.play()
@@ -2514,6 +2591,7 @@ func _physics_process(d):
 			elif g.type==1:
 				spawn_smoke(gp)
 			elif g.type==2:
+				spawn_fx(gp,2)
 				var dcam=cam.global_position.distance_to(gp)
 				if dcam<15.0:
 					var to_g=(gp-cam.global_position).normalized()

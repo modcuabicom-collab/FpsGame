@@ -36,6 +36,7 @@ var pending_action=""
 var live_servers=SERVERS.duplicate(true)
 var online_room=-1
 var remote_players={}
+var remote_targets={}
 var relay_timer=0.0
 var room_req:HTTPRequest
 var report_req:HTTPRequest
@@ -937,6 +938,7 @@ func menu():
 		my_team=0
 		invite_code=""
 		remote_players.clear()
+	remote_targets.clear()
 		if not logged_user.is_empty(): ws_connect(-1)
 		else: ws_peer.close()
 	clear("menu")
@@ -1243,6 +1245,7 @@ func enter_room_with_team(team_idx):
 	room_start_ms=0.0
 	invite_code=str(rm.get("code",""))
 	remote_players.clear()
+	remote_targets.clear()
 	if not invite_code.is_empty():
 		DisplayServer.clipboard_set(invite_code)
 		show_banner("ODA HAZIR • DAVET KODU: "+invite_code,"Kod panoya kopyalandı! Arkadaşlarınla paylaşabilirsin.")
@@ -1697,8 +1700,11 @@ func _physics_process(d):
 									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
 									ru.team=clampi(int(pkt.get("team",1)),0,1)
 									var tpos=Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0)))
-									ru.b.position=tpos if ru.b.position.distance_to(tpos)>4.0 else ru.b.position.lerp(tpos,.45)
-									ru.b.rotation.y=float(pkt.get("ry",0))
+									var try=float(pkt.get("ry",0))
+									if not remote_targets.has(rslot) or ru.b.position.distance_to(tpos)>4.0:
+										ru.b.position=tpos
+										ru.b.rotation.y=try
+									remote_targets[rslot]={"pos":tpos,"ry":try}
 									var rdead=float(pkt.get("dead",0.0))
 									ru.dead=rdead
 									ru.hp=int(pkt.get("hp",100))
@@ -1736,6 +1742,15 @@ func _physics_process(d):
 								"fire":
 									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
 	if online_room>=0 and mode in ["play","pause","shop"]:
+		for rslot in remote_targets:
+			var ru=units[int(rslot)]
+			if ru.hp>0 and ru.b.visible:
+				var rt=remote_targets[rslot]
+				var dist=ru.b.position.distance_to(rt.pos)
+				ru.b.position=ru.b.position.lerp(rt.pos,minf(1.0,d*18.0))
+				ru.b.rotation.y=lerp_angle(ru.b.rotation.y,rt.ry,minf(1.0,d*18.0))
+				var spd=clampf(dist*14.0,0.0,1.0)
+				for j in 2: ru.legs[j].rotation.x=(1-2*j)*sin(Time.get_ticks_msec()*.012)*.58*spd
 		if room_start_ms>0:
 			var srv_elapsed=maxf(0.0,(Time.get_unix_time_from_system()*1000.0+server_offset_ms-room_start_ms)/1000.0)
 			warmup=maxf(0.0,10.0-srv_elapsed)
@@ -1743,7 +1758,7 @@ func _physics_process(d):
 			elapsed=300.0-remaining
 		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			relay_timer+=d
-			if relay_timer>=0.05:
+			if relay_timer>=0.033:
 				relay_timer=0.0
 				var pb=units[0].b
 				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead}))

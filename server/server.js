@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
 
 const PORT = process.env.PORT || 3000;
+const ADMIN_USER = (process.env.ADMIN_USER || "admin").trim().toLowerCase();
 const ADMIN_KEY = process.env.ADMIN_KEY || "omixmod-admin";
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
 
@@ -236,6 +237,16 @@ function publicUser(u) {
     level: calcLevel(u.xp)
   };
 }
+
+// Admin Giriş (Kullanıcı Adı + Şifre)
+app.post("/api/admin/login", (req, res) => {
+  const user = String(req.body.username || "").trim().toLowerCase();
+  const pass = String(req.body.password || "");
+  if (user !== ADMIN_USER || pass !== ADMIN_KEY) {
+    return res.status(401).json({ error: "Kullanıcı adı veya şifre hatalı." });
+  }
+  res.json({ ok: true, token: ADMIN_KEY, admin: user });
+});
 
 // Admin Yetki Kontrolü
 function requireAdmin(req, res, next) {

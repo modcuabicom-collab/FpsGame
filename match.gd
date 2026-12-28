@@ -115,6 +115,7 @@ var spare=0
 var reload_time=0.0
 var kick=0.0
 var hit=0.0
+var hs_hit=0.0
 var hurt=0.0
 var remaining=300.0
 var warmup=0.0
@@ -538,6 +539,7 @@ func fire(i,origin,dir,w):
 		v.hp-=dmg
 		if i==0:
 			hit=.16
+			if head: hs_hit=.75
 			if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 				for rk in remote_players:
 					if int(remote_players[rk])==j:
@@ -2016,6 +2018,16 @@ func buy(w):
 	equip(w)
 	shop()
 
+func draw_skull(c:Control,sz:float,col:Color):
+	var dk=Color("08101a")
+	c.draw_circle(Vector2(sz*.5,sz*.42),sz*.34,col)
+	c.draw_rect(Rect2(sz*.3,sz*.6,sz*.4,sz*.26),col)
+	c.draw_circle(Vector2(sz*.36,sz*.42),sz*.09,dk)
+	c.draw_circle(Vector2(sz*.64,sz*.42),sz*.09,dk)
+	c.draw_polygon(PackedVector2Array([Vector2(sz*.5,sz*.5),Vector2(sz*.44,sz*.6),Vector2(sz*.56,sz*.6)]),dk)
+	for t in 3:
+		c.draw_rect(Rect2(sz*(.35+t*.12),sz*.72,sz*.07,sz*.14),dk)
+
 func play():
 	clear("play")
 	hud.damage=panel(0,0,1280,720,RED)
@@ -2085,9 +2097,12 @@ func play():
 		vl.reparent(fbg,false)
 		vl.position=Vector2(198,3)
 		vl.size=Vector2(130,22)
-		var hsl=label("HS",0,0,13,GOLD)
-		hsl.reparent(fbg,false)
-		hsl.position=Vector2(348,4)
+		var hsl=Control.new()
+		hsl.position=Vector2(350,4)
+		hsl.size=Vector2(20,20)
+		hsl.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		hsl.draw.connect(draw_skull.bind(hsl,20.0,Color(GOLD)))
+		fbg.add_child(hsl)
 		fbg.hide()
 		hud.feed_rows.append([fbg,kl,gi,vl,hsl])
 	panel(30,593,271,32,"071322cb")
@@ -2136,6 +2151,13 @@ func play():
 		panel(638,358,4,4,"08131c")
 		panel(639,359,2,2,r_col)
 	hud.hit=label("×",627,334,36,GOLD)
+	hud.hs_skull=Control.new()
+	hud.hs_skull.position=Vector2(620,282)
+	hud.hs_skull.size=Vector2(40,40)
+	hud.hs_skull.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.hs_skull.draw.connect(draw_skull.bind(hud.hs_skull,40.0,Color(GOLD)))
+	hud.hs_skull.hide()
+	$UI.add_child(hud.hs_skull)
 	hud.speak_lbl=label("",30,392,15,GOLD)
 	hud.chat_lbls=[]
 	for ci in 5:
@@ -2265,6 +2287,8 @@ func update_ui():
 	hud.blind.visible=blind_time>0
 	hud.blind.modulate.a=clampf(blind_time*.6,0.0,0.95)
 	hud.hit.visible=hit>0
+	hud.hs_skull.visible=hs_hit>0
+	hud.hs_skull.modulate.a=clampf(hs_hit*2.0,0.0,1.0)
 	hud.damage.visible=hurt>0
 	hud.damage.modulate.a=maxf(0,hurt)
 	hud.indicator.visible=hurt>-.35
@@ -2787,6 +2811,7 @@ func _physics_process(d):
 		remaining=maxf(0,remaining-d)
 		elapsed=match_duration-remaining
 	hit-=d
+	if hs_hit>0: hs_hit=maxf(0.0,hs_hit-d)
 	hurt-=d
 	if blind_time>0: blind_time=maxf(0.0,blind_time-d)
 	kick=maxf(0,kick-d*.88)

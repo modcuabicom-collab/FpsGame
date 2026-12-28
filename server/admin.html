@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Rıhtım FPS • Admin & Ban / Bildirim Paneli</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #07111c; color: #e2e8f0; margin: 0; padding: 28px; }
+  .wrap { max-width: 1020px; margin: 0 auto; }
+  h1 { color: #f5a623; margin: 0 0 18px; font-size: 26px; }
+  .card { background: #0d1c2e; border: 1px solid #1e344d; border-radius: 6px; padding: 18px; margin-bottom: 18px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select, button { padding: 9px 12px; border-radius: 4px; border: 1px solid #28425e; background: #13253a; color: #fff; font-size: 14px; }
+  button { cursor: pointer; background: #1e4060; font-weight: 600; }
+  button.gold { background: #f5a623; color: #08131f; border: none; }
+  button.red { background: #dc2626; border: none; }
+  button.green { background: #16a34a; border: none; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #1a2f46; }
+  th { color: #94a3b8; font-size: 12px; text-transform: uppercase; }
+  .badge { padding: 3px 8px; border-radius: 3px; font-size: 12px; font-weight: 600; }
+  .on { background: #14532d; color: #4ade80; }
+  .ban { background: #7f1d1d; color: #fca5a5; }
+  #msg { margin-top: 10px; color: #f5a623; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>RIHTIM FPS • YÖNETİM PANELİ</h1>
+
+  <div class="card row">
+    <input id="adminKey" type="password" placeholder="Admin Anahtarı (ADMIN_KEY)" value="omixmod-admin">
+    <button class="gold" onclick="loadUsers()">Oyuncuları Yenile</button>
+    <span id="msg"></span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;color:#46c9ff;">Bildirim Gönder</h3>
+    <div class="row">
+      <input id="notifTarget" placeholder="Hedef (all = Herkes, veya kullanıcı adı)" value="all" style="width:240px;">
+      <input id="notifTitle" placeholder="Başlık" value="DUYURU" style="width:160px;">
+      <input id="notifMsg" placeholder="Bildirim mesajı..." style="flex:1;min-width:240px;">
+      <button class="gold" onclick="sendNotif()">Gönder</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;color:#46c9ff;">Kayıtlı Oyuncular</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Oyuncu</th><th>Seviye</th><th>K/D</th><th>Eleme / Ölüm</th><th>Maç / Zafer</th><th>Durum</th><th>İşlem</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const key = () => document.getElementById("adminKey").value.trim();
+const setMsg = (t) => document.getElementById("msg").textContent = t;
+
+async function loadUsers() {
+  const r = await fetch("/api/admin/users", { headers: { "x-admin-key": key() } });
+  const d = await r.json();
+  if (!r.ok) return setMsg(d.error || "Hata");
+  setMsg(`${d.users.length} kayıtlı oyuncu listelendi.`);
+  const tb = document.getElementById("tbody");
+  tb.innerHTML = d.users.map(u => `
+    <tr>
+      <td><b>${u.name}</b></td>
+      <td>Lv.${u.level}</td>
+      <td>${u.kd}</td>
+      <td>${u.kills} / ${u.deaths}</td>
+      <td>${u.matches} / ${u.wins}</td>
+      <td>
+        ${u.banned ? `<span class="badge ban">BANLI (${u.banReason})</span>` :
+          (u.online ? `<span class="badge on">ÇEVRİMİÇİ</span>` : `<span class="badge">Çevrimdışı</span>`)}
+      </td>
+      <td class="row">
+        ${u.banned
+          ? `<button class="green" onclick="unban('${u.key}')">Ban Kaldır</button>`
+          : `<button class="red" onclick="banUser('${u.key}')">Banla</button>`}
+        <button onclick="document.getElementById('notifTarget').value='${u.key}'">Bildirim</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+async function banUser(u) {
+  const reason = prompt("Ban sebebi:", "Hile / Kural ihlali");
+  if (reason === null) return;
+  const r = await fetch("/api/admin/ban", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": key() },
+    body: JSON.stringify({ username: u, reason })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+  loadUsers();
+}
+
+async function unban(u) {
+  const r = await fetch("/api/admin/unban", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": key() },
+    body: JSON.stringify({ username: u })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+  loadUsers();
+}
+
+async function sendNotif() {
+  const r = await fetch("/api/admin/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": key() },
+    body: JSON.stringify({
+      target: document.getElementById("notifTarget").value.trim(),
+      title: document.getElementById("notifTitle").value.trim(),
+      message: document.getElementById("notifMsg").value.trim()
+    })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+}
+
+loadUsers();
+</script>
+</body>
+</html>

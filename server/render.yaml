@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: rihtim-fps-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_KEY
+        value: omixmod-admin

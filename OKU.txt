@@ -1,0 +1,14 @@
+MERSİN • RIHTIM   /   Godot 4 Forward+   /   1 birim = 1 metre
+Önceki çizimden esinlenen stilize 3B harita. Ana platform 96 × 50 m.
+
+DENEME
+Arşivi çıkartıp project.godot dosyasını Godot Project Manager ile içe aktar. Haritayı serbest kamerayla gezmek için Demo.tscn sahnesini açıp F6 tuşuna bas.
+1 kuş bakışı, 2 vinç ve deniz, 3 meydan, 4 tekne. Fare ile bak, WASD ile uç, Q/E ile yerel düşey eksende hareket et, Shift ile hızlan. Esc fareyi serbest bırakır, tıklayınca yeniden yakalar. Demo serbest kameralıdır, duvarlardan geçer.
+
+KENDİ PROJENE EKLEME
+Port klasörünü olduğu gibi res://Port/ konumuna kopyala. Port/Rihtim.tscn sahnesini kendi 3D sahnene sürükle. Demo.tscn ile camera.gd gerekmez. Projende Forward+ seçip istenirse editörü yeniden başlat.
+World ve Sun sahneyle gelir. Mevcut WorldEnvironment kullanıyorsan iki ortamı birden tutma. Rihtim/World düğümünü kaldırırsan kendi Environment kaynağında SSR (Screen Space Reflections) seçeneğini etkinleştir. İki güneş varsa birini kaldır.
+Sea > Material Override > Shader Parameters içinde tint, ripple ve gloss ayarlanabilir. Deniz opak PBR yüzeydir. Hareketli normal haritası dalga görünümü verir. SSR yalnızca ekrandaki geometriyi yansıtır. Kadraj dışında kalan nesneler kaybolabilir. Gökyüzü çevre yansıması sağlar. Mobil ve Compatibility modlarında SSR bekleme.
+Port/tex içerisinde 512 × 512 tekrarlı renk, OpenGL normal ve pürüzlülük PNG dosyaları var. Metalik değerler malzeme üzerinde. Yüzeylerde dünya koordinatlı üç eksenli kaplama kullanılır.
+OYUN BAĞLANTISI
+Rihtim köküne göre Blue/Spawn1 … Spawn5 ve Red/Spawn1 … Spawn5 birer Marker3D. Karakterin ayak noktası için global_transform kullan. Kapsül merkezi kökte ise yarım boy kadar yükselt. Square/A ve Square/B hedef merkezleri. Collision, katman 1'de StaticBody3D. Rıhtım kenarında görünmez sınır var. Tekne, vinç ve arka sokak dekor. Maç sistemi Match.tscn ve match.gd içindedir.

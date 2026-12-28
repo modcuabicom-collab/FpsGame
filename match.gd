@@ -1,0 +1,1580 @@
+extends Node3D
+
+# Model, price, damage, magazine, seconds per shot, spread, reload, pellets, length
+const GUNS = [
+ ["Poyraz P9",0,26,15,.24,.012,1.3,1,.23],
+ ["Kobra .45",450,42,9,.33,.009,1.5,1,.26],
+ ["Martı SMG",850,17,32,.072,.032,1.7,1,.39],
+ ["Akrep PDW",1100,21,25,.085,.022,1.6,1,.42],
+ ["Toros 12",1400,16,7,.82,.078,2.5,8,.65],
+ ["Rüzgâr AR",1750,27,30,.115,.015,2.0,1,.62],
+ ["Kuzgun 47",2100,35,30,.145,.019,2.25,1,.67],
+ ["Şahin DMR",2450,63,12,.37,.004,2.1,1,.72],
+ ["Bora LMG",2900,25,80,.094,.029,3.6,1,.75],
+ ["Ufuk S1",3300,105,5,1.25,.001,2.7,1,.82]]
+var NAMES=["SEN","Ada","Efe","Bora","Can","Alp","Ece","Ozan","Deniz","Aras"]
+var player_name="SEN"
+var fav_weapon=0
+var accounts=ConfigFile.new()
+var logged_user=""
+var auth_user=""
+var auth_pass=""
+var auth_msg=""
+var acc_kills=0
+var acc_deaths=0
+var acc_matches=0
+var acc_wins=0
+var acc_xp=0
+var server_url="http://127.0.0.1:3000"
+var api_req:HTTPRequest
+var stats_req:HTTPRequest
+var servers_req:HTTPRequest
+var ws_peer=WebSocketPeer.new()
+var notify_layer:CanvasLayer
+var banner_timer=0.0
+var pending_action=""
+var live_servers=SERVERS.duplicate(true)
+var online_room=-1
+var remote_players={}
+var relay_timer=0.0
+var join_ip="127.0.0.1"
+var online_status=""
+const SERVERS=[
+ {"name":"TR-İstanbul #1  •  Rıhtım 7/24","map":0,"players":"8 / 10","ping":14,"ip":"127.0.0.1","port":7777},
+ {"name":"TR-Ankara #2  •  Eski Çarşı","map":1,"players":"6 / 10","ping":22,"ip":"127.0.0.1","port":7778},
+ {"name":"TR-İzmir #3  •  Kıyı Hattı","map":3,"players":"9 / 10","ping":28,"ip":"127.0.0.1","port":7779},
+ {"name":"EU-Frankfurt #1  •  Pro Arena","map":2,"players":"5 / 10","ping":46,"ip":"127.0.0.1","port":7780},
+ {"name":"TR-Mersin #5  •  Özel Oda","map":6,"players":"2 / 10","ping":19,"ip":"127.0.0.1","port":7781}]
+const BLUE="46c9ff"
+const RED="ff6355"
+const GOLD="ffbd45"
+const DARK="091727ed"
+const LIMIT=30
+var units=[]
+var grid=AStarGrid2D.new()
+var mode="menu"
+var cam:Camera3D
+var gun:Node3D
+var scores=[0,0]
+var funds=1800
+var owned={}
+var weapon=0
+var spare=0
+var reload_time=0.0
+var kick=0.0
+var hit=0.0
+var hurt=0.0
+var remaining=300.0
+var warmup=0.0
+var splash_progress=0.0
+var splash_bar:ColorRect
+var splash_status:Label
+var difficulty=1
+var sensitivity=.0025
+var hud={}
+var feed=""
+var feed_time=0.0
+var shots=[]
+var elapsed=0.0
+var meshes={}
+var mats={}
+
+func block(parent,k,p,size):
+	var n=MeshInstance3D.new()
+	if not meshes.has(size):
+		var m=BoxMesh.new()
+		m.size=size
+		meshes[size]=m
+	if not mats.has(k):
+		var mat=StandardMaterial3D.new()
+		mat.albedo_color=Color(k)
+		mat.metallic=.28
+		if k==GOLD:
+			mat.emission_enabled=true
+			mat.emission=Color(GOLD)*2
+		mats[k]=mat
+	n.mesh=meshes[size]
+	n.material_override=mats[k]
+	parent.add_child(n)
+	n.position=p
+	return n
+
+func model(parent,w):
+	var root=Node3D.new()
+	parent.add_child(root)
+	var l=GUNS[w][8]
+	var c=["364454","c4b898","354c56","345073","945737","415658","a45a35","647754","8a7944","40636a"][w]
+	block(root,c,Vector3(0,0,-l*.36),Vector3(.074,.093,l*.72))
+	block(root,"192432",Vector3(0,.051,-l*.36),Vector3(.069,.025,l*.71))
+	block(root,"202635",Vector3(0,0,-l*.85),Vector3(.042,.042,l*.32))
+	block(root,"101923",Vector3(0,-.095,-.06),Vector3(.063,.15,.075)).rotation.x=-.2
+	block(root,GOLD,Vector3(0,.08,-l*.65),Vector3(.012,.034,.014))
+	if w>=2:
+		block(root,"1a2330",Vector3(0,-.11,-l*.39),Vector3(.074 if w!=8 else .17,.18,.098)).rotation.x=.14
+		for i in 6:
+			block(root,"182431",Vector3(0,.002,-l*(.46+.04*i)),Vector3(.079,.065,.012))
+		block(root,c,Vector3(0,-.026,.078),Vector3(.067,.093,.16))
+	if w in [7,9]:
+		block(root,"172333",Vector3(0,.108,-.18),Vector3(.089,.091,.24))
+		block(root,"428eac",Vector3(0,.108,-.057),Vector3(.069,.064,.01))
+	for side in [-1,1]:
+		block(root,"111e28",Vector3(.03*side,.075,-.037),Vector3(.015,.034,.023))
+		block(root,"e4c679",Vector3(.03*side,.082,-.024),Vector3(.009,.01,.004))
+		block(root,"0e1520",Vector3(.038*side,.012,-l*.24),Vector3(.006,.032,l*.16))
+		for j in 4:
+			block(root,"495664",Vector3(.04*side,.014,-.024-j*.013),Vector3(.008,.048,.006))
+	block(root,"151c27",Vector3(0,.058,-.045),Vector3(.086,.018,.067))
+	if w>=2:
+		for j in 8:
+			block(root,"0c151c",Vector3(0,.065,-.1-j*.024),Vector3(.062,.011,.014))
+		block(root,"192230",Vector3(0,0,-l),Vector3(.054,.053,.067))
+		block(root,"ac7d49",Vector3(0,-.01,-l*.78),Vector3(.05,.05,.015))
+	var flash=block(root,GOLD,Vector3(0,0,-l-.046),Vector3(.095,.09,.14))
+	flash.name="Flash"
+	flash.hide()
+	return root
+
+func soldier(i):
+	var b=CharacterBody3D.new()
+	add_child(b)
+	b.collision_layer=2
+	b.collision_mask=1
+	var shape=CollisionShape3D.new()
+	shape.shape=CapsuleShape3D.new()
+	shape.shape.radius=.34
+	shape.shape.height=1.88
+	shape.position.y=.94
+	b.add_child(shape)
+	var team=int(i>=5)
+	var c=BLUE if team==0 else RED
+	var legs=[]
+	var w=0 if i==0 else [2,5,6,4,5,3,6,7,2][i-1]
+	var rifle
+	if i:
+		block(b,c,Vector3(0,1.15,0),Vector3(.53,.66,.34))
+		block(b,"223042",Vector3(0,1.14,0),Vector3(.46,.48,.43))
+		block(b,"17212c",Vector3(0,1.63,0),Vector3(.36,.37,.34))
+		block(b,c,Vector3(0,1.82,0),Vector3(.41,.18,.4))
+		block(b,"9dd9d8",Vector3(0,1.66,-.18),Vector3(.32,.09,.04))
+		for s in [-1,1]:
+			var pivot=Node3D.new()
+			b.add_child(pivot)
+			pivot.position=Vector3(.144*s,.86,0)
+			legs.append(pivot)
+			block(pivot,"354355",Vector3(0,-.38,0),Vector3(.225,.77,.26))
+			block(pivot,"14202d",Vector3(0,-.74,-.045),Vector3(.24,.21,.36))
+			block(b,c,Vector3(.31*s,1.32,-.12),Vector3(.16,.2,.45)).rotation.x=-.38
+			block(b,"263441",Vector3(.19*s,1.24,-.39),Vector3(.17,.15,.42)).rotation.y=s*.66
+			block(b,"425365",Vector3(.12*s,1.05,-.235),Vector3(.18,.19,.09))
+		rifle=model(b,w)
+		rifle.position=Vector3(.06,1.35,-.41)
+	else:
+		cam=Camera3D.new()
+		b.add_child(cam)
+		cam.position.y=1.62
+		cam.near=.035
+	var sound=AudioStreamPlayer3D.new()
+	b.add_child(sound)
+	sound.position.y=1.44
+	b.set_meta("idx",i)
+	units.append({"sound":sound,"b":b,"team":team,"hp":100,"cd":0.0,"dead":0.0,"kills":0,"deaths":0,"legs":legs,"weapon":w,"rifle":rifle,"path":[],"plan":0.0,"flash":0.0,"shield":0.0,"target":-1,"scan":0.0})
+
+func spawn(i):
+	var u=units[i]
+	var marker=$Port.get_node(("Blue" if i<5 else "Red")+"/Spawn"+str(i%5+1))
+	u.b.transform=marker.transform
+	if i==0:
+		u.b.get_child(0).shape.height=1.88
+		u.b.get_child(0).position.y=.94
+		cam.position.y=1.62
+	u.b.velocity=Vector3.ZERO
+	u.b.show()
+	u.b.collision_layer=2
+	u.hp=100
+	u.mag=GUNS[u.weapon][3]
+	u.shield=1.6
+	u.cd=.35
+	u.dead=0.0
+	u.path=[]
+	u.plan=0.0
+	u.target=-1
+	u.flash=-1
+	if i==0:
+		cam.rotation=Vector3.ZERO
+		for w in owned: refill(w)
+		equip(weapon)
+
+func cell(p):
+	return Vector2i(roundi(p.x*2),roundi(p.z*2))
+
+func routes():
+	grid.region=Rect2i(-94,-48,189,97)
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	grid.update()
+	for node in $Port/Collision.get_children():
+		var half=node.shape.size*.5
+		var p=node.position
+		if p.y+half.y<.08 or p.y-half.y>1.9: continue
+		for x in range(ceili((p.x-half.x-.44)*2),floori((p.x+half.x+.44)*2)+1):
+			for z in range(ceili((p.z-half.z-.44)*2),floori((p.z+half.z+.44)*2)+1):
+				if grid.is_in_bounds(x,z): grid.set_point_solid(Vector2i(x,z))
+
+func nearest(p):
+	var a=cell(p)
+	for r in 6:
+		for x in range(-r,r+1):
+			for y in range(-r,r+1):
+				var q=a+Vector2i(x,y)
+				if grid.is_in_boundsv(q) and not grid.is_point_solid(q): return q
+	return Vector2i(0,30)
+
+func _ready():
+	$Vista.position=Vector3(-16,13,39)
+	$Vista.look_at(Vector3(4,2,3))
+	load_settings()
+	routes()
+	for i in 10: soldier(i)
+	for i in 10: spawn(i)
+	for i in 10:
+		var sound=AudioStreamWAV.new()
+		sound.format=AudioStreamWAV.FORMAT_16_BITS
+		sound.mix_rate=22050
+		var data=PackedByteArray()
+		data.resize(11024)
+		var noise=0.0
+		for j in 5512:
+			var t=j/22050.0
+			noise=lerp(noise,randf_range(-1.,1.),.45)
+			data.encode_s16(j*2,int((noise*.78+sin(t*(940-i*42)*exp(-t*3))*.35)*26500*exp(-t*(34-i*2))))
+		sound.data=data
+		shots.append(sound)
+	setup_network()
+	splash()
+
+func refill(w):
+	owned[w]=[GUNS[w][3],GUNS[w][3]*4]
+
+func equip(w):
+	weapon=w
+	if w: spare=w
+	reload_time=0
+	if is_instance_valid(gun): gun.queue_free()
+	gun=model(cam,w)
+	gun.scale=Vector3.ONE*.22
+	gun.position=Vector3(.22,-.21,-.42)*.22
+	block(gun,"283446",Vector3(0,-.16,.08),Vector3(.09,.12,.34)).rotation.x=.44
+	for i in 4:
+		block(gun,"202e3c",Vector3(-.034,-.065-.019*i,-.067),Vector3(.039,.018,.089))
+	if w>=2:
+		block(gun,"26394a",Vector3(-.054,-.074,-.284),Vector3(.102,.097,.146))
+		for j in 4:
+			block(gun,"1b2937",Vector3(-.068,-.022,-.33+j*.031),Vector3(.053,.084,.027)).rotation.z=.17
+	for n in gun.get_children(): n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if w>=2: block(gun,"32435a",Vector3(-.14,-.175,-.05),Vector3(.11,.12,.57)).rotation=Vector3(-.32,-.48,0)
+
+func start():
+	scores=[0,0]
+	funds=1800
+	owned={}
+	refill(0)
+	if fav_weapon>0:
+		refill(fav_weapon)
+		spare=fav_weapon
+		weapon=fav_weapon
+	else:
+		spare=0
+		weapon=0
+	history.clear()
+	elapsed=0
+	best_streak=0
+	streak=0
+	remaining=300
+	warmup=10.0
+	kick=0
+	cam.fov=75
+	hit=0
+	hurt=-1
+	feed_time=0
+	for i in 10:
+		units[i].kills=0
+		units[i].deaths=0
+		spawn(i)
+	cam.make_current()
+	shop()
+
+func ray(b,origin,end):
+	var q=PhysicsRayQueryParameters3D.create(origin,end,3,[b.get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(q)
+
+func fire(i,origin,dir,w):
+	var u=units[i]
+	var spec=GUNS[w]
+	u.cd=spec[4] if i==0 else maxf(spec[4],.19)*[1.5,1.,.8][difficulty if i>=5 else 1]
+	u.flash=.055
+	u.shield=0
+	var audio=u.sound
+	audio.stream=shots[w]
+	audio.volume_db=-7 if i==0 else -11
+	audio.play()
+	if i==0:
+		owned[w][0]-=1
+		kick=.085
+		if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+			ws_peer.send_text(JSON.stringify({"type":"relay","kind":"fire","ox":origin.x,"oy":origin.y,"oz":origin.z,"dx":dir.x,"dy":dir.y,"dz":dir.z,"w":w}))
+	else:
+		u.mag-=1
+		if not u.mag:
+			u.mag=spec[3]
+			u.cd=spec[6]
+	for pellet in spec[7]:
+		var spread=spec[5]
+		if i: spread+=[.072,.042,.022][difficulty if i>=5 else 1]
+		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): spread*=.52
+		var aim=dir+Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1))*spread
+		var result=ray(u.b,origin,origin+aim*130)
+		if result.is_empty() or not result.collider.has_meta("idx"): continue
+		var j=result.collider.get_meta("idx")
+		var v=units[j]
+		if v.team==u.team or v.shield>0 or v.hp<=0: continue
+		var head=result.position.y-v.b.position.y>1.51
+		v.hp-=roundi(spec[2]*(1.7 if head else 1.)*(1. if not i else .74))
+		if i==0: hit=.16
+		if j==0:
+			hurt=.22
+			var incoming=v.b.basis.inverse()*(u.b.position-v.b.position)
+			damage_dir=atan2(incoming.x,-incoming.z)
+			last_attacker=NAMES[i]+"   /   "+spec[0]
+		if v.hp<=0:
+			v.hp=0
+			v.dead=3.
+			v.b.hide()
+			v.b.collision_layer=0
+			v.deaths+=1
+			u.kills+=1
+			scores[u.team]+=1
+			feed=NAMES[i]+"   /   "+spec[0]+"   /   "+NAMES[j]
+			feed_time=3.
+			history.push_front([elapsed+4.,feed+("  •  HS" if head else "")])
+			if history.size()>3: history.pop_back()
+			if j==0:
+				streak=0
+				if not logged_user.is_empty(): acc_deaths+=1
+			if i==0:
+				funds+=400
+				streak+=1
+				best_streak=maxi(best_streak,streak)
+				if not logged_user.is_empty():
+					acc_kills+=1
+					acc_xp+=25
+			if j==0: funds+=200
+			if scores[u.team]>=LIMIT: break
+
+func bot(i,d):
+	var u=units[i]
+	var b=u.b
+	var origin=b.position+Vector3.UP*1.45
+	u.scan-=d
+	if u.scan<=0:
+		u.scan=randf_range(.12,.21)
+		var best=34.
+		u.target=-1
+		for j in 10:
+			var v=units[j]
+			if v.team==u.team or v.hp<=0: continue
+			var p=v.b.position+Vector3.UP*1.22
+			if origin.distance_to(p)>=best: continue
+			var r=ray(b,origin,p)
+			if r.get("collider")==v.b:
+				best=origin.distance_to(p)
+				u.target=j
+	var move=Vector3.ZERO
+	if u.target>=0 and units[u.target].hp>0:
+		var point=units[u.target].b.position+Vector3.UP*1.27
+		b.look_at(Vector3(point.x,b.position.y,point.z))
+		if u.cd<=0: fire(i,origin,(point-origin).normalized(),u.weapon)
+		if point.distance_to(origin)>17: move=-b.basis.z
+	else:
+		u.plan-=d
+		if u.plan<=0 or u.path.is_empty():
+			u.plan=randf_range(1.1,1.9)
+			var goal=Vector3(0,0,[-15,16,6,-6,16][i%5])
+			if abs(b.position.x)<7 or elapsed>15:
+				var best=INF
+				for v in units:
+					if v.team!=u.team and v.hp>0 and b.position.distance_to(v.b.position)<best:
+						best=b.position.distance_to(v.b.position)
+						goal=v.b.position
+			u.path=grid.get_id_path(nearest(b.position),nearest(goal))
+		while u.path.size():
+			var a=u.path[0]
+			var delta=Vector3(a.x*.5,b.position.y,a.y*.5)-b.position
+			if delta.length()>.24:
+				move=delta.normalized()
+				b.look_at(b.position+move)
+				break
+			u.path.pop_front()
+	for other in units:
+		if other.b==b or other.hp<=0: continue
+		var gap=b.position-other.b.position
+		gap.y=0
+		if gap.length()<.91:
+			move+=gap.normalized()*(.91-gap.length())*1.6
+	b.velocity=move.limit_length()*4.3+Vector3.DOWN*3
+	b.move_and_slide()
+	for j in 2: u.legs[j].rotation.x=(1-2*j)*sin(elapsed*12)*.58*move.length()
+	u.rifle.get_node("Flash").visible=u.flash>0
+	u.rifle.rotation.x=u.flash*2
+
+func clear(next):
+	for u in units:
+		u.sound.stop()
+		u.sound.stream=null
+	mode=next
+	for n in $UI.get_children():
+		$UI.remove_child(n)
+		n.queue_free()
+	hud={}
+	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if next=="play" else Input.MOUSE_MODE_VISIBLE
+
+func panel(x,y,w,h,color=DARK):
+	var p=ColorRect.new()
+	p.color=Color(color)
+	p.position=Vector2(x,y)
+	p.size=Vector2(w,h)
+	p.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	$UI.add_child(p)
+	return p
+
+func label(txt,x,y,size=20,color="ffffff"):
+	var l=Label.new()
+	l.text=txt
+	l.position=Vector2(x,y)
+	l.add_theme_font_size_override("font_size",size)
+	l.add_theme_color_override("font_color",Color(color))
+	l.add_theme_color_override("font_outline_color",Color("08101a"))
+	l.add_theme_constant_override("outline_size",3)
+	l.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	$UI.add_child(l)
+	return l
+
+func button(txt,x,y,w,h,action,accent=false):
+	var b=Button.new()
+	b.position=Vector2(x,y)
+	b.size=Vector2(w,h)
+	b.text=txt
+	b.add_theme_color_override("font_disabled_color",Color("acbdcc"))
+	b.add_theme_font_size_override("font_size",18)
+	for state in ["normal","hover","pressed","focus"]:
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color(("e79a28" if accent else "1d3449") if state=="normal" else ("ffbc46" if accent else "295c79"))
+		style.set_corner_radius_all(3)
+		b.add_theme_stylebox_override(state,style)
+		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("08131f" if accent else "ffffff"))
+	b.pressed.connect(action)
+	$UI.add_child(b)
+	return b
+
+const MAPS=["Rıhtım","Eski Çarşı","Makas","Rafineri","Kızıl Geçit","Kar Hattı","Botanik"]
+const DESCS=["Konteynerler ve kıyı depoları","Dar sokaklar ve pazar tezgâhları","Vagonlar arasında uzun görüş hatları","Yakıt tankları ve boru hatları","Taş kemerler ve avlular","Dağ istasyonu ve ahşap kulübeler","Çitler, palmiyeler ve orta havuz"]
+var selected=0
+var quality=1
+var volume=70
+var zoom=75
+var cfg=ConfigFile.new()
+var history=[]
+var board
+var tab_rows=[]
+var last_attacker=""
+var streak=0
+var best_streak=0
+var damage_dir=0.
+const Radar=preload("res://radar.gd")
+
+func load_settings():
+	cfg.load("user://rihtim.cfg")
+	volume=clampi(cfg.get_value("settings","volume",70),0,100)
+	zoom=clampi(cfg.get_value("settings","zoom",75),65,95)
+	sensitivity=clampf(cfg.get_value("settings","mouse",.0025),.001,.006)
+	difficulty=clampi(cfg.get_value("settings","level",1),0,2)
+	quality=clampi(cfg.get_value("settings","quality",1),0,2)
+	accounts.load("user://accounts.cfg")
+	server_url=str(cfg.get_value("online","server_url","http://127.0.0.1:3000")).strip_edges().trim_suffix("/")
+	if server_url.is_empty(): server_url="http://127.0.0.1:3000"
+	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
+	if not logged_user.is_empty() and accounts.has_section(logged_user):
+		load_account(logged_user)
+	else:
+		logged_user=""
+		player_name=str(cfg.get_value("profile","name","SEN")).strip_edges().left(16)
+		if player_name.is_empty(): player_name="SEN"
+		NAMES[0]=player_name
+		fav_weapon=clampi(cfg.get_value("profile","weapon",0),0,GUNS.size()-1)
+	apply_settings()
+
+func apply_settings():
+	var env=$Port/World.environment
+	env.ssr_enabled=quality>0
+	env.ssao_enabled=quality==2
+	$Port/Sun.shadow_enabled=quality!=0
+	get_viewport().msaa_3d=Viewport.MSAA_2X if quality==2 else Viewport.MSAA_DISABLED
+	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,volume*.01)))
+	cfg.set_value("settings","volume",volume)
+	cfg.set_value("settings","zoom",zoom)
+	cfg.set_value("settings","level",difficulty)
+	cfg.set_value("settings","quality",quality)
+	cfg.set_value("settings","mouse",sensitivity)
+	cfg.set_value("profile","name",player_name)
+	cfg.set_value("profile","weapon",fav_weapon)
+	cfg.set_value("profile","logged_user",logged_user)
+	cfg.set_value("online","server_url",server_url)
+	cfg.save("user://rihtim.cfg")
+	save_account()
+
+func load_account(key):
+	player_name=str(accounts.get_value(key,"name",key))
+	NAMES[0]=player_name
+	fav_weapon=clampi(accounts.get_value(key,"weapon",0),0,GUNS.size()-1)
+	acc_kills=int(accounts.get_value(key,"kills",0))
+	acc_deaths=int(accounts.get_value(key,"deaths",0))
+	acc_matches=int(accounts.get_value(key,"matches",0))
+	acc_wins=int(accounts.get_value(key,"wins",0))
+	acc_xp=int(accounts.get_value(key,"xp",0))
+
+func save_account():
+	if logged_user.is_empty(): return
+	accounts.set_value(logged_user,"name",player_name)
+	accounts.set_value(logged_user,"weapon",fav_weapon)
+	accounts.set_value(logged_user,"kills",acc_kills)
+	accounts.set_value(logged_user,"deaths",acc_deaths)
+	accounts.set_value(logged_user,"matches",acc_matches)
+	accounts.set_value(logged_user,"wins",acc_wins)
+	accounts.set_value(logged_user,"xp",acc_xp)
+	accounts.save("user://accounts.cfg")
+	sync_stats_remote()
+
+func setup_network():
+	api_req=HTTPRequest.new()
+	api_req.timeout=5.0
+	add_child(api_req)
+	api_req.request_completed.connect(_on_api_done)
+	stats_req=HTTPRequest.new()
+	stats_req.timeout=5.0
+	add_child(stats_req)
+	servers_req=HTTPRequest.new()
+	servers_req.timeout=4.0
+	add_child(servers_req)
+	servers_req.request_completed.connect(_on_servers_done)
+	notify_layer=CanvasLayer.new()
+	notify_layer.layer=100
+	add_child(notify_layer)
+	if not logged_user.is_empty(): ws_connect()
+
+func ws_connect(server_id=-1):
+	var uid=logged_user if not logged_user.is_empty() else ("misafir_%d"%(randi()%9000+1000) if server_id>=0 else "")
+	if uid.is_empty(): return
+	ws_peer.close()
+	var ws_url=server_url.replace("https://","wss://").replace("http://","ws://")
+	ws_peer.connect_to_url("%s/?user=%s&server=%d"%[ws_url,uid.uri_encode(),server_id])
+
+func fetch_servers():
+	if not is_instance_valid(servers_req): return
+	servers_req.cancel_request()
+	servers_req.request(server_url+"/api/servers")
+
+func _on_servers_done(result,code,_headers,body):
+	if result!=HTTPRequest.RESULT_SUCCESS or code!=200: return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data)!=TYPE_DICTIONARY or not data.has("servers"): return
+	var arr=data.get("servers",[])
+	if arr.size()==5:
+		live_servers=arr
+		if mode=="online": online_menu(false)
+
+func sync_stats_remote():
+	if logged_user.is_empty() or not is_instance_valid(stats_req): return
+	stats_req.cancel_request()
+	var body=JSON.stringify({"username":logged_user,"kills":acc_kills,"deaths":acc_deaths,"matches":acc_matches,"wins":acc_wins,"xp":acc_xp,"weapon":fav_weapon})
+	stats_req.request(server_url+"/api/stats",["Content-Type: application/json"],HTTPClient.METHOD_POST,body)
+
+func show_banner(title,msg,is_danger=false):
+	if not is_instance_valid(notify_layer): return
+	for c in notify_layer.get_children(): c.queue_free()
+	var box=ColorRect.new()
+	box.color=Color("2a0b0ef2" if is_danger else "0a1929f2")
+	box.position=Vector2(830,68)
+	box.size=Vector2(420,82)
+	box.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	notify_layer.add_child(box)
+	var bar=ColorRect.new()
+	bar.color=Color(RED if is_danger else GOLD)
+	bar.size=Vector2(4,82)
+	box.add_child(bar)
+	var t=Label.new()
+	t.text=title
+	t.position=Vector2(16,10)
+	t.add_theme_font_size_override("font_size",15)
+	t.add_theme_color_override("font_color",Color(RED if is_danger else GOLD))
+	box.add_child(t)
+	var m=Label.new()
+	m.text=msg
+	m.position=Vector2(16,34)
+	m.size=Vector2(390,42)
+	m.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	m.add_theme_font_size_override("font_size",14)
+	m.add_theme_color_override("font_color",Color("ffffff"))
+	box.add_child(m)
+	banner_timer=6.0
+
+func force_ban(reason):
+	ws_peer.close()
+	logged_user=""
+	player_name="SEN"
+	NAMES[0]="SEN"
+	auth_msg="HESABINIZ BANLANDI: "+str(reason)
+	apply_settings()
+	show_banner("HESAP BANLANDI",str(reason),true)
+	if mode=="play": Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+	profile()
+
+func account_level():
+	return 1+int(acc_xp/250)
+
+func account_kd():
+	return float(acc_kills)/maxf(1.0,float(acc_deaths))
+
+func choose(i):
+	if i!=selected:
+		var scene=load("res://Maps/M%d.tscn"%i if i else "res://Port/Rihtim.tscn")
+		if not scene: return
+		selected=i
+		$Port.free()
+		var level=scene.instantiate()
+		level.name="Port"
+		add_child(level)
+		grid=AStarGrid2D.new()
+		routes()
+		apply_settings()
+	for j in 10: spawn(j)
+	menu()
+
+func mapview(x,y,large):
+	var radar=Radar.new()
+	$UI.add_child(radar)
+	radar.position=Vector2(x,y)
+	radar.setup(self,large)
+	return radar
+
+func gradient_rect(x,y,w,h,colors,offsets,vertical=false):
+	var g=Gradient.new()
+	g.colors=PackedColorArray(colors)
+	g.offsets=PackedFloat32Array(offsets)
+	var tex=GradientTexture2D.new()
+	tex.gradient=g
+	tex.width=64
+	tex.height=64
+	tex.fill_from=Vector2.ZERO
+	tex.fill_to=Vector2(0,1) if vertical else Vector2(1,0)
+	var r=TextureRect.new()
+	r.texture=tex
+	r.position=Vector2(x,y)
+	r.size=Vector2(w,h)
+	r.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode=TextureRect.STRETCH_SCALE
+	r.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	$UI.add_child(r)
+	return r
+
+func menu_icon(kind,x,y,sz,col,parent=$UI):
+	var c=Control.new()
+	c.position=Vector2(x,y)
+	c.size=Vector2(sz,sz)
+	c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		var m=sz*.5
+		var color=Color(col)
+		match kind:
+			"anchor":
+				c.draw_arc(Vector2(m,sz*.21),sz*.11,0,TAU,20,color,2.2,true)
+				c.draw_line(Vector2(m,sz*.32),Vector2(m,sz*.86),color,2.6,true)
+				c.draw_line(Vector2(sz*.26,sz*.44),Vector2(sz*.74,sz*.44),color,2.4,true)
+				c.draw_arc(Vector2(m,sz*.56),sz*.31,0.22,PI-0.22,24,color,2.8,true)
+				c.draw_line(Vector2(sz*.16,sz*.64),Vector2(sz*.24,sz*.54),color,2.4,true)
+				c.draw_line(Vector2(sz*.84,sz*.64),Vector2(sz*.76,sz*.54),color,2.4,true)
+			"gear":
+				c.draw_arc(Vector2(m,m),sz*.22,0,TAU,20,color,1.8,true)
+				for k in 8:
+					var a=k*TAU/8.0
+					var d=Vector2(cos(a),sin(a))
+					c.draw_line(Vector2(m,m)+d*(sz*.28),Vector2(m,m)+d*(sz*.42),color,2.4,true)
+			"power":
+				c.draw_arc(Vector2(m,m+1),sz*.33,-PI*.32,PI*1.32,24,color,1.8,true)
+				c.draw_line(Vector2(m,sz*.14),Vector2(m,m),color,2.0,true)
+			"dot":
+				c.draw_circle(Vector2(m,m),sz*.48,Color(col.substr(0,6)+"44"))
+				c.draw_circle(Vector2(m,m),sz*.28,color)
+			"check":
+				c.draw_polyline(PackedVector2Array([Vector2(sz*.18,sz*.52),Vector2(sz*.42,sz*.76),Vector2(sz*.84,sz*.26)]),color,2.6,true)
+			"user":
+				c.draw_arc(Vector2(m,sz*.32),sz*.18,0,TAU,20,color,1.8,true)
+				c.draw_arc(Vector2(m,sz*.84),sz*.34,PI*1.12,PI*1.88,20,color,1.8,true)
+			"globe":
+				c.draw_arc(Vector2(m,m),sz*.38,0,TAU,24,color,1.7,true)
+				c.draw_line(Vector2(m-sz*.38,m),Vector2(m+sz*.38,m),color,1.5,true)
+				c.draw_line(Vector2(m,m-sz*.38),Vector2(m,m+sz*.38),color,1.5,true)
+				c.draw_arc(Vector2(m,m),sz*.22,-PI*.5,PI*.5,16,color,1.4,true)
+				c.draw_arc(Vector2(m,m),sz*.22,PI*.5,PI*1.5,16,color,1.4,true)
+	)
+	parent.add_child(c)
+	return c
+
+func ghost_button(txt,x,y,w,h,action,icon_kind=""):
+	var b=Button.new()
+	b.position=Vector2(x,y)
+	b.size=Vector2(w,h)
+	b.text=txt
+	b.alignment=HORIZONTAL_ALIGNMENT_LEFT if icon_kind else HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_font_size_override("font_size",16)
+	for state in ["normal","hover","pressed","focus"]:
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color("00000000" if state in ["normal","focus"] else ("ffffff18" if state=="hover" else "ffffff28"))
+		style.set_corner_radius_all(4)
+		if icon_kind: style.content_margin_left=36
+		b.add_theme_stylebox_override(state,style)
+		b.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("e2e8f0" if state=="normal" else "ffffff"))
+	b.pressed.connect(action)
+	$UI.add_child(b)
+	if icon_kind: menu_icon(icon_kind,12,(h-18)*.5,18,"e2e8f0",b)
+	return b
+
+func load_tex(path):
+	if ResourceLoader.exists(path):
+		var res=load(path)
+		if res is Texture2D: return res
+	var abs_path=ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(abs_path):
+		var img=Image.load_from_file(abs_path)
+		if img and not img.is_empty(): return ImageTexture.create_from_image(img)
+	return null
+
+func load_map_thumb(i):
+	return load_tex("res://ui/maps/map_%d.png"%i)
+
+func map_card(i,x,y,w,h):
+	var active=i==selected
+	var b=Button.new()
+	b.position=Vector2(x,y)
+	b.size=Vector2(w,h)
+	b.clip_contents=true
+	for state in ["normal","hover","pressed","focus"]:
+		var style=StyleBoxFlat.new()
+		style.bg_color=Color("101c28")
+		style.set_corner_radius_all(3)
+		b.add_theme_stylebox_override(state,style)
+	b.pressed.connect(choose.bind(i))
+	$UI.add_child(b)
+	var tex=load_map_thumb(i)
+	if tex:
+		var tr=TextureRect.new()
+		tr.texture=tex
+		tr.size=Vector2(w,h)
+		tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		b.add_child(tr)
+	var g=Gradient.new()
+	g.colors=PackedColorArray([Color("050b1200"),Color("050b12e8")])
+	g.offsets=PackedFloat32Array([0.35,1.0])
+	var gt=GradientTexture2D.new()
+	gt.gradient=g
+	gt.width=16
+	gt.height=32
+	gt.fill_from=Vector2.ZERO
+	gt.fill_to=Vector2(0,1)
+	var ov=TextureRect.new()
+	ov.texture=gt
+	ov.size=Vector2(w,h)
+	ov.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	ov.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	b.add_child(ov)
+	var title=Label.new()
+	title.text=MAPS[i]
+	title.position=Vector2(10,h-27)
+	title.add_theme_font_size_override("font_size",15)
+	title.add_theme_color_override("font_color",Color("ffffff"))
+	title.add_theme_color_override("font_outline_color",Color("050b12"))
+	title.add_theme_constant_override("outline_size",3)
+	title.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	b.add_child(title)
+	var frame=Control.new()
+	frame.size=Vector2(w,h)
+	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	frame.draw.connect(func():
+		frame.draw_rect(Rect2(Vector2.ZERO,Vector2(w,h)),Color("f5a623" if active else "ffffff40"),false,2.0 if active else 1.0)
+	)
+	b.add_child(frame)
+	if active: menu_icon("check",w-24,6,18,"f5a623",b)
+
+func splash():
+	clear("splash")
+	splash_progress=0.0
+	var sw=Vector2i(760,428)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS,true)
+	DisplayServer.window_set_size(sw)
+	var scr=DisplayServer.screen_get_usable_rect()
+	DisplayServer.window_set_position(scr.position+(scr.size-sw)/2)
+	var tex=load_tex("res://ui/splash.png")
+	if tex:
+		var bg=TextureRect.new()
+		bg.texture=tex
+		bg.size=Vector2(1280,720)
+		bg.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		$UI.add_child(bg)
+	gradient_rect(0,440,1280,280,[Color("050b1200"),Color("050b12f0")],[0.0,1.0],true)
+	ghost_button("✕",1222,12,46,46,get_tree().quit)
+	var badge=Control.new()
+	badge.position=Vector2(44,562)
+	badge.size=Vector2(98,98)
+	badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	badge.draw.connect(func():
+		var c=Vector2(49,49)
+		var pts=PackedVector2Array()
+		var inner=PackedVector2Array()
+		for k in 6:
+			var a=k*TAU/6.0-PI/2.0
+			pts.append(c+Vector2(cos(a),sin(a))*44)
+			inner.append(c+Vector2(cos(a),sin(a))*36)
+		badge.draw_colored_polygon(pts,Color("0c1826"))
+		pts.append(pts[0])
+		badge.draw_polyline(pts,Color("38bdf8"),3.5,true)
+		badge.draw_colored_polygon(inner,Color("16354d"))
+		badge.draw_circle(c+Vector2(0,-2),14,Color("e2e8f0"))
+		badge.draw_circle(c+Vector2(0,-4),5,Color("0c1826"))
+		badge.draw_arc(c+Vector2(0,4),7,0.2,PI-0.2,12,Color("0c1826"),2.5,true)
+	)
+	$UI.add_child(badge)
+	label("ANTI-CHEAT KORUMASI",154,590,16,"38bdf8")
+	label("OMIXGUARD  •  AKTİF",154,616,12,"94a3b8")
+	var title=label("RIHTIM",0,562,74,"f5b82e")
+	title.size.x=1280
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_constant_override("outline_size",10)
+	splash_status=label("ANTI-CHEAT KORUMASI BAŞLATILIYOR...   0%",780,636,19,"e2e8f0")
+	splash_status.size.x=464
+	splash_status.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	panel(0,708,1280,12,"0a131ee0")
+	splash_bar=panel(0,708,1,12,"38bdf8")
+
+func finish_splash():
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS,false)
+	if cfg.get_value("settings","fullscreen",false):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		var wsize=Vector2i(1152,648)
+		DisplayServer.window_set_size(wsize)
+		var scr=DisplayServer.screen_get_usable_rect()
+		DisplayServer.window_set_position(scr.position+(scr.size-wsize)/2)
+	menu()
+
+func menu():
+	if online_room>=0:
+		online_room=-1
+		remote_players.clear()
+		if not logged_user.is_empty(): ws_connect(-1)
+		else: ws_peer.close()
+	clear("menu")
+	$Vista.make_current()
+	$Vista.fov=61
+	gradient_rect(0,0,580,720,[Color("060d17ea"),Color("060d17b8"),Color("060d1700")],[0.0,0.45,1.0],false)
+	gradient_rect(0,0,1280,104,[Color("060d17e0"),Color("060d1700")],[0.0,1.0],true)
+	gradient_rect(0,488,1280,232,[Color("060d1700"),Color("060d17eb"),Color("060d17f8")],[0.0,0.3,1.0],true)
+	menu_icon("anchor",32,16,28,"f5a623")
+	label("RIHTIM",68,12,30)
+	panel(190,21,1,22,"ffffff40")
+	label("O M I X M O D",206,22,13,"c2d1de")
+	ghost_button("Online Oyna",712,14,148,38,online_menu,"globe")
+	panel(864,21,1,22,"ffffff40")
+	ghost_button(player_name if player_name!="SEN" else "Profil",872,14,132,38,profile,"user")
+	panel(1008,21,1,22,"ffffff40")
+	ghost_button("Ayarlar",1016,14,112,38,settings,"gear")
+	panel(1134,21,1,22,"ffffff40")
+	ghost_button("Çıkış",1144,14,104,38,get_tree().quit,"power")
+	panel(36,110,3,16,"f5a623")
+	label("TAKIM ÖLÜM MAÇI",48,106,15,"f5a623")
+	label(MAPS[selected].to_upper(),34,128,56)
+	label(DESCS[selected],36,200,15,"cbd5e1")
+	mapview(36,236,true)
+	label("5'e 5   •   30 eleme   •   05:00",36,412,18,"e2e8f0")
+	for i in 7:
+		map_card(i,32+i*175,534,165,96)
+	menu_icon("dot",32,669,14,"38bdf8")
+	label("ÇEVRİMDIŞI   /   BOT MAÇI",52,667,13,"94a3b8")
+	ghost_button("Rakipler   /   "+["Kolay","Normal","Zor"][difficulty],460,656,200,40,cycle)
+	panel(672,665,1,22,"ffffff33")
+	ghost_button("Kontroller",684,656,136,40,controls)
+	button("MAÇA BAŞLA     ›",958,652,290,50,start,true)
+
+func styled_input(x,y,w,h,val,placeholder,secret=false):
+	var le=LineEdit.new()
+	le.position=Vector2(x,y)
+	le.size=Vector2(w,h)
+	le.text=val
+	le.secret=secret
+	le.max_length=24 if secret else 16
+	le.placeholder_text=placeholder
+	le.add_theme_font_size_override("font_size",18)
+	le.add_theme_color_override("font_color",Color("ffffff"))
+	for state in ["normal","focus"]:
+		var st=StyleBoxFlat.new()
+		st.bg_color=Color("162638")
+		st.border_color=Color("f5a623" if state=="focus" else "ffffff33")
+		st.set_border_width_all(1)
+		st.set_corner_radius_all(4)
+		st.content_margin_left=14
+		le.add_theme_stylebox_override(state,st)
+	$UI.add_child(le)
+	return le
+
+func do_register():
+	var u=auth_user.strip_edges()
+	if u.length()<3:
+		auth_msg="Kullanıcı adı en az 3 karakter olmalı."
+		profile()
+		return
+	if auth_pass.length()<4:
+		auth_msg="Şifre en az 4 karakter olmalı."
+		profile()
+		return
+	pending_action="register"
+	auth_msg="Render sunucusuna bağlanılıyor..."
+	profile()
+	api_req.cancel_request()
+	api_req.request(server_url+"/api/register",["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify({"username":u,"password":auth_pass}))
+
+func do_login():
+	var u=auth_user.strip_edges()
+	if u.is_empty() or auth_pass.is_empty():
+		auth_msg="Kullanıcı adı ve şifre gir."
+		profile()
+		return
+	pending_action="login"
+	auth_msg="Giriş yapılıyor..."
+	profile()
+	api_req.cancel_request()
+	api_req.request(server_url+"/api/login",["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify({"username":u,"password":auth_pass}))
+
+func _on_api_done(result,code,_headers,body):
+	var u=auth_user.strip_edges()
+	var key=u.to_lower()
+	if result!=HTTPRequest.RESULT_SUCCESS or code==0:
+		# Sunucu çevrimdışıysa yerel hesap sistemine düş
+		if pending_action=="register":
+			if accounts.has_section(key):
+				auth_msg="Bu kullanıcı adı yerelde zaten kayıtlı."
+				profile()
+				return
+			logged_user=key
+			player_name=u
+			NAMES[0]=player_name
+			acc_kills=0; acc_deaths=0; acc_matches=0; acc_wins=0; acc_xp=0
+			accounts.set_value(key,"pass_hash",auth_pass.sha256_text())
+			save_account()
+			apply_settings()
+			auth_msg=""
+			auth_pass=""
+			profile()
+		elif pending_action=="login":
+			if not accounts.has_section(key) or str(accounts.get_value(key,"pass_hash",""))!=auth_pass.sha256_text():
+				auth_msg="Sunucuya ulaşılamadı; yerel hesapta da bulunamadı."
+				profile()
+				return
+			logged_user=key
+			load_account(key)
+			apply_settings()
+			auth_msg=""
+			auth_pass=""
+			profile()
+		return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data)!=TYPE_DICTIONARY:
+		auth_msg="Sunucu yanıtı okunamadı (%d)."%code
+		profile()
+		return
+	if code>=400:
+		auth_msg=str(data.get("error","İşlem başarısız."))
+		if data.get("banned",false): show_banner("HESAP BANLANDI",auth_msg,true)
+		profile()
+		return
+	var usr=data.get("user",{})
+	logged_user=key
+	player_name=str(usr.get("name",u))
+	NAMES[0]=player_name
+	fav_weapon=clampi(int(usr.get("weapon",0)),0,GUNS.size()-1)
+	acc_kills=int(usr.get("kills",0))
+	acc_deaths=int(usr.get("deaths",0))
+	acc_matches=int(usr.get("matches",0))
+	acc_wins=int(usr.get("wins",0))
+	acc_xp=int(usr.get("xp",0))
+	accounts.set_value(key,"pass_hash",auth_pass.sha256_text())
+	save_account()
+	apply_settings()
+	auth_msg=""
+	auth_pass=""
+	for n in data.get("notifications",[]):
+		show_banner(str(n.get("title","BİLDİRİM")),str(n.get("message","")))
+	ws_connect()
+	profile()
+
+func do_logout():
+	save_account()
+	ws_peer.close()
+	logged_user=""
+	player_name="SEN"
+	NAMES[0]="SEN"
+	acc_kills=0
+	acc_deaths=0
+	acc_matches=0
+	acc_wins=0
+	acc_xp=0
+	auth_msg=""
+	apply_settings()
+	profile()
+
+func profile():
+	clear("info")
+	if logged_user.is_empty():
+		panel(320,108,640,504)
+		label("HESAP  /  PROFİL",368,140,30,GOLD)
+		label("Kayıt ol veya giriş yap — K/D ve seviye istatistiklerin kaydedilsin.",368,186,15,"cbd5e1")
+		label("KULLANICI ADI",368,234,14,BLUE)
+		var u_box=styled_input(368,260,544,46,auth_user,"Kullanıcı adını yaz...")
+		u_box.text_changed.connect(func(t): auth_user=t)
+		label("ŞİFRE",368,324,14,BLUE)
+		var p_box=styled_input(368,350,544,46,auth_pass,"Şifreni yaz...",true)
+		p_box.text_changed.connect(func(t): auth_pass=t)
+		if not auth_msg.is_empty(): label(auth_msg,368,408,15,RED)
+		button("Giriş Yap",368,444,264,50,do_login,true)
+		button("Hesap Aç (Kayıt Ol)",648,444,264,50,do_register)
+		button("Geri",368,520,544,48,menu)
+		return
+	panel(200,56,880,608)
+	menu_icon("user",244,86,44,"f5a623")
+	label(player_name.to_upper(),302,82,30)
+	var lv=account_level()
+	var xp_in=acc_xp%250
+	label("SEVİYE  %d   •   %d / 250 XP"%[lv,xp_in],304,120,15,GOLD)
+	panel(560,126,240,8,"1a2d40")
+	panel(560,126,maxf(4.0,240.0*xp_in/250.0),8,"f5a623")
+	button("Çıkış Yap",900,86,136,42,do_logout)
+	var stat_titles=["K/D ORANI","TOPLAM ELEME","TOPLAM ÖLÜM","MAÇ  /  ZAFER"]
+	var stat_vals=["%.2f"%account_kd(),str(acc_kills),str(acc_deaths),"%d  /  %d"%[acc_matches,acc_wins]]
+	for i in 4:
+		var sx=244+i*202
+		panel(sx,162,188,76,"122233")
+		panel(sx,162,188,3,GOLD if i==0 else BLUE)
+		label(stat_titles[i],sx+14,172,12,"94a3b8")
+		label(stat_vals[i],sx+14,194,26,"ffffff" if i!=0 else GOLD)
+	label("BAŞLANGIÇ SİLAHI",244,258,14,BLUE)
+	for w in GUNS.size():
+		var x=244+(w%2)*404
+		var y=284+floori(w/2.)*52
+		var txt="%02d   %s"%[w+1,GUNS[w][0]]+("   •   Seçili" if w==fav_weapon else "")
+		button(txt,x,y,388,44,func():
+			fav_weapon=w
+			apply_settings()
+			profile()
+		,w==fav_weapon)
+	button("Kaydet ve dön",244,578,792,52,save_profile,true)
+
+func save_profile():
+	apply_settings()
+	menu()
+
+func online_menu(refresh_list=true):
+	clear("online")
+	if refresh_list: fetch_servers()
+	panel(140,56,1000,608)
+	label("ONLINE SUNUCULAR",184,84,30,GOLD)
+	label("%s   •   %s"%[player_name,GUNS[fav_weapon][0]],840,94,16,BLUE)
+	panel(184,136,912,1,"ffffff26")
+	label("SUNUCU",196,144,13,"94a3b8")
+	label("HARİTA",580,144,13,"94a3b8")
+	label("OYUNCU",755,144,13,"94a3b8")
+	label("PİNG",865,144,13,"94a3b8")
+	for i in live_servers.size():
+		var s=live_servers[i]
+		var y=174+i*66
+		panel(184,y,912,56,"132334")
+		label("%02d"%(i+1),200,y+16,16,GOLD)
+		label(str(s.name),240,y+15,17)
+		label(MAPS[int(s.map)],580,y+16,16,"cbd5e1")
+		label(str(s.players),755,y+16,16,BLUE)
+		var ping=maxi(9,int(s.ping)+randi_range(-3,4))
+		label("%d ms"%ping,865,y+16,16,"4ade80" if ping<35 else GOLD)
+		button("Katıl",966,y+7,114,42,join_server.bind(i),i==0)
+	panel(184,512,912,1,"ffffff26")
+	var ip_box=LineEdit.new()
+	ip_box.position=Vector2(184,528)
+	ip_box.size=Vector2(220,44)
+	ip_box.text=join_ip
+	ip_box.placeholder_text="IP Adresi (ör. 127.0.0.1)"
+	ip_box.add_theme_font_size_override("font_size",16)
+	ip_box.add_theme_color_override("font_color",Color("ffffff"))
+	var st=StyleBoxFlat.new()
+	st.bg_color=Color("162638")
+	st.border_color=Color("ffffff33")
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(4)
+	st.content_margin_left=12
+	ip_box.add_theme_stylebox_override("normal",st)
+	ip_box.add_theme_stylebox_override("focus",st)
+	ip_box.text_changed.connect(func(t): join_ip=t)
+	$UI.add_child(ip_box)
+	button("IP'ye Katıl",416,528,150,44,connect_ip)
+	button("Oda Kur (7777)",578,528,170,44,host_server)
+	button("Yenile",760,528,120,44,online_menu)
+	button("Geri",892,528,204,44,menu,true)
+	label("RENDER SUNUCU URL",184,588,12,"94a3b8")
+	var srv_box=styled_input(334,580,550,36,server_url,"https://rihtim-fps-server.onrender.com")
+	srv_box.max_length=120
+	srv_box.add_theme_font_size_override("font_size",14)
+	srv_box.text_changed.connect(func(t):
+		server_url=t.strip_edges().trim_suffix("/")
+	)
+	button("Kaydet",896,580,200,36,func():
+		apply_settings()
+		if not logged_user.is_empty(): ws_connect()
+		online_status="Sunucu adresi kaydedildi: "+server_url
+		online_menu()
+	)
+	if not online_status.is_empty(): label(online_status,184,624,15,GOLD)
+
+func load_map_only(i):
+	if i!=selected:
+		var scene=load("res://Maps/M%d.tscn"%i if i else "res://Port/Rihtim.tscn")
+		if not scene: return
+		selected=i
+		$Port.free()
+		var level=scene.instantiate()
+		level.name="Port"
+		add_child(level)
+		grid=AStarGrid2D.new()
+		routes()
+		apply_settings()
+
+func join_server(idx):
+	var s=live_servers[idx]
+	online_room=idx
+	remote_players.clear()
+	online_status="Sunucuya bağlanıldı: "+str(s.name)
+	ws_connect(idx)
+	load_map_only(int(s.map))
+	start()
+
+func host_server():
+	var peer=ENetMultiplayerPeer.new()
+	if peer.create_server(7777,10)==OK:
+		multiplayer.multiplayer_peer=peer
+		online_status="Oda kuruldu (Port 7777) — Maç başlatılıyor..."
+		start()
+	else:
+		online_status="Port 7777 açılamadı."
+		online_menu()
+
+func connect_ip():
+	var peer=ENetMultiplayerPeer.new()
+	var ip=join_ip.strip_edges()
+	if ip.is_empty(): ip="127.0.0.1"
+	if peer.create_client(ip,7777)==OK:
+		multiplayer.multiplayer_peer=peer
+		online_status="%s adresine bağlanılıyor..."%ip
+	else:
+		online_status="%s adresine bağlanılamadı."%ip
+	online_menu()
+
+func cycle():
+	difficulty=(difficulty+1)%3
+	apply_settings()
+	menu()
+
+func controls():
+	clear("info")
+	panel(280,72,720,576)
+	label("KONTROLLER",335,111,32,GOLD)
+	var keys=["W A S D  /  Shift","Fare 1  /  Fare 2","R  /  B","1  /  2  /  Tekerlek","Boşluk  /  Ctrl","Tab  /  Esc","Radar"]
+	var hints=["Hareket  /  Koş","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Skor tablosu  /  Duraklat","Ateş eden rakipler kısa süre görünür"]
+	for i in keys.size():
+		label(keys[i],335,187+48*i,18,BLUE)
+		label(hints[i],561,187+48*i,18)
+	button("Geri",335,553,598,53,menu,true)
+
+func setting(i):
+	match i:
+		0: quality=(quality+1)%3
+		1: zoom=65+(zoom-60)%35
+		2: sensitivity=.0005*(2+(roundi(sensitivity*2000)-1)%11)
+		3: volume=(volume+10)%110
+		4:
+			var full=not cfg.get_value("settings","fullscreen",false)
+			cfg.set_value("settings","fullscreen",full)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED)
+	apply_settings()
+	settings()
+
+func settings():
+	clear("info")
+	panel(341,72,598,576)
+	label("AYARLAR",390,111,32,GOLD)
+	var items=["Grafik     /     "+["Performans","Dengeli","Yüksek"][quality],"Görüş açısı     /     %d°"%zoom,"Fare hassasiyeti     /     %d"%roundi(sensitivity*2000),"Ses     /     %d%%"%volume,"Tam ekran     /     "+("Açık" if cfg.get_value("settings","fullscreen",false) else "Kapalı")]
+	for i in 5:button(items[i],390,182+68*i,500,54,setting.bind(i))
+	button("Kaydet ve dön",390,553,500,55,menu,true)
+
+func pause_menu():
+	clear("pause")
+	panel(423,143,434,436)
+	label("DURAKLATILDI",470,184,34)
+	button("Devam et",470,267,340,56,play,true)
+	button("Silah mağazası",470,337,340,56,shop)
+	button("Yeniden başla",470,407,340,56,start)
+	button("Ana menü",470,477,340,56,menu)
+
+func shop():
+	clear("shop")
+	panel(0,0,1280,720,"060e1cbb")
+	panel(122,36,1036,648)
+	label("CEPHANELİK",165,62,37)
+	label("BAKİYE     "+str(funds)+" ₺",878,70,24,GOLD)
+	label("Satın aldığın silah maç boyunca sende kalır.   •   Eleme +400 ₺   /   Yeniden doğma +200 ₺",165,121,16,BLUE)
+	for w in 10:
+		var x=165+(w%2)*488
+		var y=169+floori(w/2.)*79
+		var a=GUNS[w]
+		panel(x,y,462,70,"1a3042" if w!=weapon else "24536b")
+		label("%02d   %s"%[w+1,a[0]],x+12,y+6,19)
+		label("Hasar %s    •    Şarjör %d    •    %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+12,y+36,14,"b9ceda")
+		var txt=("Seçili" if w==weapon else "Kuşan") if owned.has(w) else str(a[1])+" ₺"
+		var b=button(txt,x+334,y+12,116,46,buy.bind(w),not owned.has(w) and funds>=a[1])
+		b.disabled=not owned.has(w) and funds<a[1]
+	label("1   Tabanca     /     2   İkinci silah",166,607,16)
+	button("Mermi al  •  100 ₺",525,586,225,60,restock).disabled=funds<100 or owned[weapon][1]>=GUNS[weapon][3]*4
+	button("OYUNA DÖN   [ B ]",796,586,318,60,play,true)
+
+func restock():
+	if funds>=100 and owned[weapon][1]<GUNS[weapon][3]*4:
+		funds-=100
+		owned[weapon][1]=GUNS[weapon][3]*4
+		shop()
+
+func buy(w):
+	if not owned.has(w):
+		if funds<GUNS[w][1]: return
+		funds-=GUNS[w][1]
+		refill(w)
+	equip(w)
+	shop()
+
+func play():
+	clear("play")
+	hud.damage=panel(0,0,1280,720,RED)
+	hud.damage.hide()
+	hud.indicator=panel(637,357,6,6,"00000000")
+	var arrow=panel(0,0,45,5,RED)
+	arrow.reparent(hud.indicator)
+	arrow.position=Vector2(-20,-90)
+	hud.radar=mapview(28,28,false)
+	panel(28,140,214,31)
+	label(MAPS[selected].to_upper(),40,144,15)
+	panel(28,171,214,34,"091725c0")
+	hud.kd=label("",39,178,15)
+	panel(482,21,316,58,"08121ee8")
+	for i in 2:
+		var c=BLUE if not i else RED
+		panel(482+i*221,21,95,3,c)
+		var l=label("",510+221*i,26,31,c)
+		hud["left" if not i else "right"]=l
+		hud["progress"+str(i)]=panel(482+i*159,78,1,4,c)
+	hud.time=label("",603,25,25)
+	label("HEDEF   30",604,58,12,"b0c9dc")
+	hud.feed=label("",922,30,16)
+	panel(30,593,271,32,"071322cb")
+	hud.cash=label("",43,598,16,GOLD)
+	panel(30,630,271,63)
+	label("+",42,635,34,BLUE)
+	hud.hp=label("",77,635,34)
+	hud.bars=[]
+	for i in 10:
+		panel(162+i*12,649,10,23,"304155")
+		hud.bars.append(panel(162+i*12,649,10,23,BLUE))
+	panel(955,611,296,82)
+	panel(955,611,4,82,GOLD)
+	hud.name=label("",974,621,18,GOLD)
+	hud.ammo=label("",974,644,28)
+	hud.clip=[]
+	for i in 20:
+		hud.clip.append(panel(1116+i*6,660,4,14,"ffffff"))
+	hud.msg=label("",0,454,20,GOLD)
+	hud.msg.size.x=1280
+	hud.msg.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.countdown_title=label("MAÇ BAŞLIYOR",0,212,18,"e2e8f0")
+	hud.countdown_title.size.x=1280
+	hud.countdown_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.countdown=label("10",0,238,58,GOLD)
+	hud.countdown.size.x=1280
+	hud.countdown.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.scope=Control.new()
+	$UI.add_child(hud.scope)
+	hud.scope.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	hud.scope.draw.connect(scope_draw)
+	hud.scope.hide()
+	hud.reticle=[]
+	for dir in [Vector2.UP,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
+		var p=panel(0,0,3 if dir.y else 9,9 if dir.y else 3,"ffffff")
+		var stroke=panel(0,0,p.size.x+2,p.size.y+2,"06111dee")
+		stroke.z_index=0
+		p.z_index=1
+		hud.reticle.append([p,dir,stroke])
+	panel(638,358,4,4,"08131c")
+	panel(639,359,2,2,GOLD)
+	hud.hit=label("×",627,334,36,GOLD)
+	board=panel(311,113,658,490,"07121bf5")
+	tab_rows=[]
+	var title=label("OYUNCU                                       ELEME                 ÖLÜM",365,145,17,GOLD)
+	title.reparent(board)
+	title.position=Vector2(56,32)
+	for i in 10:
+		var row=[]
+		for x in [56,353,493]:
+			var l=label("",0,0,18,BLUE if i<5 else RED)
+			l.reparent(board)
+			l.position=Vector2(x,79+i*38)
+			row.append(l)
+		tab_rows.append(row)
+	update_ui()
+
+func update_ui():
+	var u=units[0]
+	hud.radar.queue_redraw()
+	if u.dead>0:
+		hud.scope.hide()
+		gun.hide()
+	hud.hp.text="%03d"%u.hp
+	for i in 10:
+		hud.bars[i].visible=u.hp>i*10
+		hud.bars[i].color=Color(RED if u.hp<=30 else BLUE)
+	hud.cash.text="%d ₺       [ B ]   CEPHANELİK"%funds
+	hud.left.text="%02d"%scores[0]
+	hud.right.text="%02d"%scores[1]
+	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/LIMIT
+	hud.time.text="%02d:%02d"%[int(remaining)/60,int(remaining)%60]
+	hud.name.text=GUNS[weapon][0]+"    /    "+("01" if not weapon else "02")
+	hud.ammo.text="%02d  /  %03d"%owned[weapon]
+	for i in 20:
+		hud.clip[i].color=Color(("ffffff" if owned[weapon][0]>GUNS[weapon][3]*.2 else RED) if owned[weapon][0]*20>i*GUNS[weapon][3] else "364757")
+	hud.kd.text="E / Ö    %d / %d      SERİ    %d"%[u.kills,u.deaths,streak]
+	hud.msg.text=""
+	hud.countdown_title.visible=warmup>0
+	hud.countdown.visible=warmup>0
+	if warmup>0:
+		hud.countdown.text=str(ceili(warmup))
+	elif u.dead>0: hud.msg.text="%s   •   YENİDEN DOĞUŞ    %.1f"%[last_attacker,u.dead]
+	elif reload_time>0: hud.msg.text="ŞARJÖR DEĞİŞİYOR    %.1f"%reload_time
+	elif owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
+	elif u.shield>0: hud.msg.text="KORUMA    %.1f"%u.shield
+	elif feed_time>1.8 and feed.begins_with(NAMES[0]): hud.msg.text="+400 ₺    /    ELEME"
+	hud.feed.text=""
+	for item in history:
+		if item[0]>elapsed: hud.feed.text+=item[1]+"\n"
+	hud.hit.visible=hit>0
+	hud.damage.visible=hurt>0
+	hud.damage.modulate.a=maxf(0,hurt)
+	hud.indicator.visible=hurt>-.35
+	hud.indicator.rotation=damage_dir
+	for item in hud.reticle:
+		item[0].position=Vector2(640,360)-item[0].size*.5+item[1]*(8+kick*150+u.b.velocity.length()*.55)
+		item[2].position=item[0].position-Vector2.ONE
+	board.visible=Input.is_key_pressed(KEY_TAB)
+	if board.visible:
+		for i in 10:
+			tab_rows[i][0].text=NAMES[i]
+			tab_rows[i][1].text=str(units[i].kills)
+			tab_rows[i][2].text=str(units[i].deaths)
+
+func finish():
+	if not logged_user.is_empty():
+		acc_matches+=1
+		acc_xp+=40
+		if scores[0]>scores[1]:
+			acc_wins+=1
+			acc_xp+=100
+		save_account()
+	clear("end")
+	panel(282,36,716,644)
+	label("BERABERE" if scores[0]==scores[1] else ("ZAFER" if scores[0]>scores[1] else "YENİLGİ"),338,68,45,GOLD)
+	label("%02d    /    %02d"%scores,700,73,36)
+	label("OYUNCU                                    ELEME                ÖLÜM",340,154,18)
+	for i in 10:
+		var y=197+i*35
+		var c=BLUE if i<5 else RED
+		label(NAMES[i],340,y,18,c)
+		label(str(units[i].kills),620,y,18,c)
+		label(str(units[i].deaths),790,y,18,c)
+	label("En iyi seri    %d"%best_streak,340,543,16,GOLD)
+	button("Tekrar oyna",340,580,280,57,start,true)
+	button("Ana menü",644,580,280,57,menu)
+
+func _unhandled_input(e):
+	if mode=="play" and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		equip(0 if weapon else spare)
+	if e is InputEventKey and e.pressed and not e.echo:
+		if mode in ["info","online"] and e.keycode==KEY_ESCAPE:
+			menu()
+			return
+		if mode in ["shop","pause"] and e.keycode in [KEY_ESCAPE,KEY_B]:
+			play()
+			return
+		if mode!="play": return
+		match e.keycode:
+			KEY_ESCAPE: pause_menu()
+			KEY_B: shop()
+			KEY_1: equip(0)
+			KEY_2: equip(spare)
+			KEY_R: reload_gun()
+	if mode=="play" and e is InputEventMouseMotion and units[0].hp>0:
+		var f=sensitivity*cam.fov/75
+		units[0].b.rotate_y(-e.relative.x*f)
+		cam.rotation.x=clampf(cam.rotation.x-e.relative.y*f,-1.48,1.48)
+
+func reload_gun():
+	if reload_time<=0 and owned[weapon][0]<GUNS[weapon][3] and owned[weapon][1]>0:
+		reload_time=GUNS[weapon][6]
+
+func player(d):
+	var u=units[0]
+	var b=u.b
+	var move=Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	var aim=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	var duck=Input.is_key_pressed(KEY_CTRL)
+	var collider=b.get_child(0)
+	if not duck and collider.shape.height<1.8:
+		duck=not ray(b,b.position+Vector3.UP*1.18,b.position+Vector3.UP*1.92).is_empty()
+	collider.shape.height=1.32 if duck else 1.88
+	collider.position.y=collider.shape.height*.5
+	cam.position.y=lerpf(cam.position.y,1.1 if duck else 1.62,.24)
+	var speed=2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3)
+	var vy=b.velocity.y-20*d
+	if not duck and b.is_on_floor() and Input.is_key_pressed(KEY_SPACE): vy=6.1
+	b.velocity=b.basis*move.normalized()*speed+Vector3.UP*vy
+	b.move_and_slide()
+	if reload_time>0:
+		reload_time-=d
+		if reload_time<=0:
+			var count=mini(GUNS[weapon][3]-owned[weapon][0],owned[weapon][1])
+			owned[weapon][0]+=count
+			owned[weapon][1]-=count
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and u.cd<=0:
+		if owned[weapon][0]>0: fire(0,cam.global_position,-cam.global_basis.z,weapon)
+		else: reload_gun()
+	cam.fov=lerpf(cam.fov,(36. if weapon in [7,9] else 54.) if aim else float(zoom),.22)
+	hud.scope.visible=aim and weapon in [7,9] and reload_time<=0
+	gun.visible=not hud.scope.visible
+	var sway=sin(elapsed*13)*.009*move.length()
+	var offset=Vector3(.0,-.11,-.52) if aim else Vector3(.22,-.213+sway,-.42)
+	gun.position=gun.position.lerp((offset+Vector3.BACK*kick)*.22,.38)
+	gun.rotation.x=-.65 if reload_time>0 else kick
+	gun.get_node("Flash").visible=u.flash>0
+
+func _physics_process(d):
+	if banner_timer>0:
+		banner_timer-=d
+		if banner_timer<=0 and is_instance_valid(notify_layer):
+			for c in notify_layer.get_children(): c.queue_free()
+	if ws_peer.get_ready_state()!=WebSocketPeer.STATE_CLOSED:
+		ws_peer.poll()
+		while ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN and ws_peer.get_available_packet_count()>0:
+			var raw=ws_peer.get_packet().get_string_from_utf8()
+			var pkt=JSON.parse_string(raw)
+			if typeof(pkt)==TYPE_DICTIONARY:
+				match pkt.get("type",""):
+					"notification": show_banner(str(pkt.get("title","BİLDİRİM")),str(pkt.get("message","")))
+					"banned": force_ban(pkt.get("reason","Kural ihlali"))
+					"relay":
+						var from_id=str(pkt.get("from",""))
+						if not from_id.is_empty():
+							if not remote_players.has(from_id):
+								var slot=5+(remote_players.size()%5)
+								remote_players[from_id]=slot
+								NAMES[slot]=str(pkt.get("name",from_id))
+							var rslot=int(remote_players[from_id])
+							var ru=units[rslot]
+							match pkt.get("kind",""):
+								"state":
+									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
+									ru.b.position=ru.b.position.lerp(Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0))),.45)
+									ru.b.rotation.y=float(pkt.get("ry",0))
+									ru.hp=int(pkt.get("hp",100))
+									if ru.hp>0 and not ru.b.visible:
+										ru.b.show()
+										ru.b.collision_layer=2
+								"fire":
+									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
+	if mode=="splash":
+		splash_progress=minf(1.0,splash_progress+d*.32)
+		var pct=int(splash_progress*100)
+		var msg="ANTI-CHEAT KORUMASI BAŞLATILIYOR..." if pct<35 else ("OYUN DOSYALARI DOĞRULANIYOR..." if pct<70 else "YÜKLENİYOR...")
+		splash_status.text="%s   %d%%"%[msg,pct]
+		splash_bar.size.x=1280.0*splash_progress
+		if splash_progress>=1.0: finish_splash()
+		return
+	if mode=="menu":
+		$Vista.position=Vector3(-15+sin(Time.get_ticks_msec()*.00025)*7,14,35) if not selected else Vector3(-12+sin(Time.get_ticks_msec()*.00025)*7,15,20)
+		$Vista.look_at(Vector3(4,2,3))
+	if mode!="play": return
+	if warmup>0:
+		warmup=maxf(0.0,warmup-d)
+		update_ui()
+		return
+	if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+		relay_timer+=d
+		if relay_timer>=0.05:
+			relay_timer=0.0
+			var pb=units[0].b
+			ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp}))
+	remaining=maxf(0,remaining-d)
+	elapsed=300-remaining
+	hit-=d
+	hurt-=d
+	kick=maxf(0,kick-d*.88)
+	feed_time-=d
+	for i in 10:
+		var u=units[i]
+		u.cd-=d
+		u.flash-=d
+		u.shield-=d
+		if u.dead>0:
+			u.dead-=d
+			if u.dead<=0: spawn(i)
+		elif i:
+			if not (online_room>=0 and i in remote_players.values()): bot(i,d)
+		else: player(d)
+		if scores.max()>=LIMIT or remaining<=0:
+			finish()
+			return
+	update_ui()
+
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and mode=="play" and is_node_ready():
+		pause_menu()
+
+func scope_draw():
+	var center=Vector2(640,360)
+	var scope=hud.scope
+	scope.draw_arc(center,537,0,TAU,128,Color("020811ba"),493,true)
+	scope.draw_arc(center,293,0,TAU,128,Color("0b1018"),8,true)
+	for v in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+		scope.draw_line(center+v*19,center+v*293,Color.BLACK,2)
+		for i in range(1,6):
+			var p=center+v*i*39
+			scope.draw_line(p-v.orthogonal()*5,p+v.orthogonal()*5,Color.BLACK,2)

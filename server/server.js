@@ -1,0 +1,331 @@
+const express = require("express");
+const http = require("http");
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const { WebSocketServer } = require("ws");
+
+const PORT = process.env.PORT || 3000;
+const ADMIN_KEY = process.env.ADMIN_KEY || "omixmod-admin";
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
+
+const app = express();
+app.use(express.json());
+
+// Kalıcı veri yükleme / kaydetme
+let db = {
+  users: {},          // key: lowercase username
+  notifications: []   // global/queued notifications
+};
+
+function loadDB() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      db = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+      if (!db.users) db.users = {};
+      if (!db.notifications) db.notifications = [];
+    }
+  } catch (e) {
+    console.error("DB load error:", e);
+  }
+}
+
+function saveDB() {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
+  } catch (e) {
+    console.error("DB save error:", e);
+  }
+}
+
+loadDB();
+
+function hashPass(pw) {
+  return crypto.createHash("sha256").update(String(pw)).digest("hex");
+}
+
+function calcLevel(xp) {
+  return 1 + Math.floor((xp || 0) / 250);
+}
+
+// 5 Sunucu Listesi
+const SERVERS = [
+  { id: 0, name: "TR-İstanbul #1  •  Rıhtım 7/24", map: 0, maxPlayers: 10, ping: 14 },
+  { id: 1, name: "TR-Ankara #2  •  Eski Çarşı", map: 1, maxPlayers: 10, ping: 22 },
+  { id: 2, name: "TR-İzmir #3  •  Kıyı Hattı", map: 3, maxPlayers: 10, ping: 28 },
+  { id: 3, name: "EU-Frankfurt #1  •  Pro Arena", map: 2, maxPlayers: 10, ping: 46 },
+  { id: 4, name: "TR-Mersin #5  •  Özel Oda", map: 6, maxPlayers: 10, ping: 19 }
+];
+
+// Aktif WebSocket bağlantıları: Map<ws, { user, serverId }>
+const clients = new Map();
+
+function sendToUser(usernameKey, payload) {
+  const msg = JSON.stringify(payload);
+  for (const [ws, info] of clients.entries()) {
+    if (info.user === usernameKey && ws.readyState === 1) {
+      ws.send(msg);
+    }
+  }
+}
+
+function broadcastAll(payload) {
+  const msg = JSON.stringify(payload);
+  for (const [ws] of clients.entries()) {
+    if (ws.readyState === 1) ws.send(msg);
+  }
+}
+
+// Sağlık kontrolü (Render)
+app.get("/", (req, res) => {
+  res.json({ ok: true, game: "Rıhtım FPS", online: clients.size });
+});
+
+// Admin Paneli HTML
+app.get("/admin", (req, res) => {
+  res.sendFile(path.join(__dirname, "admin.html"));
+});
+
+// Sunucu Listesi
+app.get("/api/servers", (req, res) => {
+  const list = SERVERS.map((s) => {
+    let count = 0;
+    for (const info of clients.values()) {
+      if (info.serverId === s.id) count++;
+    }
+    return { ...s, players: `${count} / ${s.maxPlayers}` };
+  });
+  res.json({ servers: list });
+});
+
+// Kayıt Ol
+app.post("/api/register", (req, res) => {
+  const username = String(req.body.username || "").trim().slice(0, 16);
+  const password = String(req.body.password || "");
+  const key = username.toLowerCase();
+
+  if (username.length < 3) return res.status(400).json({ error: "Kullanıcı adı en az 3 karakter olmalı." });
+  if (password.length < 4) return res.status(400).json({ error: "Şifre en az 4 karakter olmalı." });
+  if (db.users[key]) return res.status(409).json({ error: "Bu kullanıcı adı zaten kayıtlı." });
+
+  db.users[key] = {
+    name: username,
+    passHash: hashPass(password),
+    weapon: 0,
+    kills: 0,
+    deaths: 0,
+    matches: 0,
+    wins: 0,
+    xp: 0,
+    banned: false,
+    banReason: "",
+    inbox: [],
+    createdAt: new Date().toISOString(),
+    lastSeen: new Date().toISOString()
+  };
+  saveDB();
+
+  const u = db.users[key];
+  res.json({ ok: true, user: publicUser(u) });
+});
+
+// Giriş Yap
+app.post("/api/login", (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  const key = username.toLowerCase();
+
+  const u = db.users[key];
+  if (!u) return res.status(404).json({ error: "Böyle bir hesap bulunamadı." });
+  if (u.passHash !== hashPass(password)) return res.status(401).json({ error: "Şifre hatalı." });
+  if (u.banned) {
+    return res.status(403).json({
+      banned: true,
+      error: `Hesabınız banlandı: ${u.banReason || "Kural ihlali"}`
+    });
+  }
+
+  u.lastSeen = new Date().toISOString();
+  const unread = u.inbox || [];
+  u.inbox = [];
+  saveDB();
+
+  res.json({ ok: true, user: publicUser(u), notifications: unread });
+});
+
+// İstatistik Güncelleme
+app.post("/api/stats", (req, res) => {
+  const key = String(req.body.username || "").trim().toLowerCase();
+  const u = db.users[key];
+  if (!u) return res.status(404).json({ error: "Hesap bulunamadı." });
+  if (u.banned) return res.status(403).json({ banned: true, error: `Hesabınız banlandı: ${u.banReason}` });
+
+  u.kills = Number(req.body.kills ?? u.kills);
+  u.deaths = Number(req.body.deaths ?? u.deaths);
+  u.matches = Number(req.body.matches ?? u.matches);
+  u.wins = Number(req.body.wins ?? u.wins);
+  u.xp = Number(req.body.xp ?? u.xp);
+  u.weapon = Number(req.body.weapon ?? u.weapon);
+  u.lastSeen = new Date().toISOString();
+  saveDB();
+
+  res.json({ ok: true, user: publicUser(u) });
+});
+
+function publicUser(u) {
+  return {
+    name: u.name,
+    weapon: u.weapon,
+    kills: u.kills,
+    deaths: u.deaths,
+    matches: u.matches,
+    wins: u.wins,
+    xp: u.xp,
+    level: calcLevel(u.xp)
+  };
+}
+
+// Admin Yetki Kontrolü
+function requireAdmin(req, res, next) {
+  const key = req.headers["x-admin-key"] || req.query.key;
+  if (key !== ADMIN_KEY) return res.status(401).json({ error: "Yetkisiz erişim (ADMIN_KEY hatalı)." });
+  next();
+}
+
+// Admin: Tüm Kullanıcıları Listele
+app.get("/api/admin/users", requireAdmin, (req, res) => {
+  const onlineSet = new Set();
+  for (const info of clients.values()) {
+    if (info.user) onlineSet.add(info.user);
+  }
+  const list = Object.entries(db.users).map(([key, u]) => ({
+    key,
+    name: u.name,
+    level: calcLevel(u.xp),
+    kills: u.kills,
+    deaths: u.deaths,
+    kd: (u.kills / Math.max(1, u.deaths)).toFixed(2),
+    matches: u.matches,
+    wins: u.wins,
+    banned: !!u.banned,
+    banReason: u.banReason || "",
+    online: onlineSet.has(key),
+    lastSeen: u.lastSeen
+  }));
+  res.json({ users: list });
+});
+
+// Admin: Banla
+app.post("/api/admin/ban", requireAdmin, (req, res) => {
+  const key = String(req.body.username || "").trim().toLowerCase();
+  const reason = String(req.body.reason || "Kural ihlali").trim();
+  const u = db.users[key];
+  if (!u) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
+
+  u.banned = true;
+  u.banReason = reason;
+  saveDB();
+
+  // Çevrimiçiyse anında oyundan at
+  sendToUser(key, { type: "banned", reason });
+  for (const [ws, info] of clients.entries()) {
+    if (info.user === key) ws.close(4003, reason);
+  }
+  res.json({ ok: true, message: `${u.name} banlandı.` });
+});
+
+// Admin: Ban Kaldır
+app.post("/api/admin/unban", requireAdmin, (req, res) => {
+  const key = String(req.body.username || "").trim().toLowerCase();
+  const u = db.users[key];
+  if (!u) return res.status(404).json({ error: "Kullanıcı bulunamadı." });
+
+  u.banned = false;
+  u.banReason = "";
+  saveDB();
+  res.json({ ok: true, message: `${u.name} banı kaldırıldı.` });
+});
+
+// Admin: Bildirim Gönder (Herkese veya Tek Kullanıcıya)
+app.post("/api/admin/notify", requireAdmin, (req, res) => {
+  const target = String(req.body.target || "all").trim().toLowerCase();
+  const title = String(req.body.title || "SİSTEM BİLDİRİMİ").trim();
+  const message = String(req.body.message || "").trim();
+  if (!message) return res.status(400).json({ error: "Bildirim mesajı boş olamaz." });
+
+  const payload = { type: "notification", title, message, at: new Date().toISOString() };
+
+  if (target === "all") {
+    broadcastAll(payload);
+    // Çevrimdışı kullanıcılara da kutuya bırak
+    for (const u of Object.values(db.users)) {
+      if (!u.banned) {
+        u.inbox = u.inbox || [];
+        u.inbox.push({ title, message });
+        if (u.inbox.length > 10) u.inbox.shift();
+      }
+    }
+    saveDB();
+    return res.json({ ok: true, message: "Tüm oyunculara bildirim gönderildi." });
+  }
+
+  const u = db.users[target];
+  if (!u) return res.status(404).json({ error: "Hedef kullanıcı bulunamadı." });
+
+  let deliveredOnline = false;
+  for (const [ws, info] of clients.entries()) {
+    if (info.user === target && ws.readyState === 1) {
+      ws.send(JSON.stringify(payload));
+      deliveredOnline = true;
+    }
+  }
+  if (!deliveredOnline) {
+    u.inbox = u.inbox || [];
+    u.inbox.push({ title, message });
+    saveDB();
+  }
+  res.json({ ok: true, message: `${u.name} kullanıcısına bildirim gönderildi.` });
+});
+
+// HTTP + WebSocket Sunucusu
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server });
+
+wss.on("connection", (ws, req) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  const userKey = (url.searchParams.get("user") || "").trim().toLowerCase();
+  const serverId = Number(url.searchParams.get("server") ?? -1);
+
+  if (userKey && db.users[userKey]?.banned) {
+    ws.send(JSON.stringify({ type: "banned", reason: db.users[userKey].banReason }));
+    ws.close(4003, "Banned");
+    return;
+  }
+
+  clients.set(ws, { user: userKey, serverId });
+
+  ws.on("message", (raw) => {
+    try {
+      const data = JSON.parse(raw.toString());
+      const sender = clients.get(ws);
+      if (!sender) return;
+      // Aynı sunucudaki diğer oyunculara Multiplayer paketini aktar
+      if (data.type === "relay" && sender.serverId >= 0) {
+        const out = JSON.stringify({ ...data, from: sender.user });
+        for (const [other, info] of clients.entries()) {
+          if (other !== ws && info.serverId === sender.serverId && other.readyState === 1) {
+            other.send(out);
+          }
+        }
+      }
+    } catch (_) {}
+  });
+
+  ws.on("close", () => {
+    clients.delete(ws);
+  });
+});
+
+server.listen(PORT, () => {
+  console.log(`Rıhtım FPS Server çalışıyor: http://localhost:${PORT}`);
+});

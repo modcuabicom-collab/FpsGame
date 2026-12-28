@@ -1,0 +1,11 @@
+RIHTIM FPS • GODOT 4.8 • PC / Forward+
+ZIP dosyasını çıkart. Godot proje yöneticisinden project.godot dosyasını içe aktar. Dokular yüklenince F5 ile çalıştır. Ana menüde rakip bot zorluğunu belirle, Maça Başla düğmesine bas. Başlangıçta 1800 ₺ ile bir silah seç ve B ile oyuna gir.
+
+5'e 5 çevrimdışı takım ölüm maçı. Mavilerde sen ve 4 bot, kırmızılarda 5 bot. 30 elemeye ulaşan veya 5 dakika sonunda önde olan takım kazanır. Eşit skor beraberliktir. A ve B konum işaretidir. Dost ateşi hasar vermez. Yeniden doğuş 3 saniye, koruma 1,6 saniyedir. Ateş açınca koruma biter.
+
+WASD hareket, Shift koşu, boşluk zıplama, fare bakış
+Sol tuş ateş, sağ tuş nişan, R şarjör, Ctrl eğil, Tab skor, tekerlek silah değiştir, 1 tabanca, 2 son seçilen diğer silah
+B mağaza, Esc duraklat / geri dön. Mağazada maç ve süre durur.
+İlk tabanca ücretsiz. Satın alınan 9 diğer silah menüden tekrar kuşanılabilir. Eleme 400 ₺, ölüm 200 ₺ kazandırır. 100 ₺ ile seçili silahın yedeğini doldurabilirsin. Yeniden doğunca mermiler yenilenir. Yeni maçta para ve satın almalar sıfırlanır.
+
+Mevcut projene almak için Port ve Maps klasörlerini, Match.tscn, radar.gd ve match.gd dosyalarını res:// altına kopyala. Arayüz 1280 × 720 canvas_items ölçeğine göre tasarlandı. Match sahnesi kendi kamerasını, çevresini ve menüsünü oluşturur. Statik harita düzenini değiştirirsen yol bulma sisteminde Port/Collision altında eksen hizalı BoxShape3D kullan. Karakterler, modeller ve sentetik efektler çalışırken oluşturulur. Ağ üzerinden çok oyunculu bağlantı yoktur.

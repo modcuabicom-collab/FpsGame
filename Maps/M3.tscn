@@ -1,0 +1,3452 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://Port/sea.gdshader" id="sea"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/metal.png" id="metal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/metal_normal.png" id="metal_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/metal_rough.png" id="metal_rough"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/pave.png" id="pave"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/pave_normal.png" id="pave_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/pave_rough.png" id="pave_rough"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/sea_normal.png" id="sea_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/stone.png" id="stone"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/stone_normal.png" id="stone_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/stone_rough.png" id="stone_rough"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/tile.png" id="tile"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/tile_normal.png" id="tile_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/tile_rough.png" id="tile_rough"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/wood.png" id="wood"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/wood_normal.png" id="wood_normal"]
+
+[ext_resource type="Texture2D" path="res://Port/tex/wood_rough.png" id="wood_rough"]
+
+[sub_resource type="ShaderMaterial" id="water"]
+shader = ExtResource("sea")
+shader_parameter/waves = ExtResource("sea_normal")
+[sub_resource type="PlaneMesh" id="ocean"]
+size = Vector2(660,660)
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.12,0.38,0.68,1)
+sky_horizon_color = Color(0.79,0.86,0.93,1)
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.62
+tonemap_mode = 2
+ssr_enabled = true
+ssr_max_steps = 96
+ssr_depth_tolerance = 0.35
+ssao_enabled = true
+fog_enabled = true
+fog_density = 0.0013
+fog_sky_affect = 0.1
+
+[sub_resource type="StandardMaterial3D" id="sand"]
+albedo_color = Color(0.9075,0.6524,0.3686,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="pale"]
+albedo_color = Color(1.0,0.8994,0.7083,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="base"]
+albedo_color = Color(0.4762,0.4535,0.3941,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="trim"]
+albedo_color = Color(0.6661,0.4591,0.2349,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="bark"]
+albedo_color = Color(0.3158,0.1166,0.0303,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="leaf"]
+albedo_color = Color(0.0528,0.2349,0.0528,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="lime"]
+albedo_color = Color(0.2888,0.5295,0.0638,1)
+albedo_texture = ExtResource("stone")
+roughness_texture = ExtResource("stone_rough")
+normal_enabled = true
+normal_texture = ExtResource("stone_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.35000,0.35000,0.35000)
+
+[sub_resource type="StandardMaterial3D" id="red"]
+albedo_color = Color(0.6253,0.0638,0.0265,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="blue"]
+albedo_color = Color(0.0316,0.142,0.3297,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="gold"]
+albedo_color = Color(1.0,0.5732,0.0179,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.0342,0.0564,0.0824,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="glass"]
+albedo_color = Color(0.0494,0.1801,0.2468,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.85
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="white"]
+albedo_color = Color(1.0,1.0,1.0,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="teal"]
+albedo_color = Color(0.005,0.1975,0.1768,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="orange"]
+albedo_color = Color(1.0,0.1734,0.005,1)
+albedo_texture = ExtResource("metal")
+roughness_texture = ExtResource("metal_rough")
+normal_enabled = true
+normal_texture = ExtResource("metal_normal")
+normal_scale = 0.68
+metallic = 0.55
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.52000,0.52000,0.52000)
+
+[sub_resource type="StandardMaterial3D" id="road"]
+albedo_color = Color(0.6388,0.586,0.4878,1)
+albedo_texture = ExtResource("pave")
+roughness_texture = ExtResource("pave_rough")
+normal_enabled = true
+normal_texture = ExtResource("pave_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.25000,0.25000,0.25000)
+
+[sub_resource type="StandardMaterial3D" id="roof"]
+albedo_color = Color(0.7445,0.1275,0.0356,1)
+albedo_texture = ExtResource("tile")
+roughness_texture = ExtResource("tile_rough")
+normal_enabled = true
+normal_texture = ExtResource("tile_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.40000,0.40000,0.40000)
+
+[sub_resource type="StandardMaterial3D" id="pine"]
+albedo_color = Color(0.7227,0.3345,0.0963,1)
+albedo_texture = ExtResource("wood")
+roughness_texture = ExtResource("wood_rough")
+normal_enabled = true
+normal_texture = ExtResource("wood_normal")
+normal_scale = 0.68
+metallic = 0
+uv1_triplanar = true
+uv1_world_triplanar = true
+uv1_scale = Vector3(0.55000,0.55000,0.55000)
+
+[sub_resource type="BoxMesh" id="m0"]
+size = Vector3(140.00000,1.00000,110.00000)
+
+[sub_resource type="BoxShape3D" id="s0"]
+size = Vector3(140.00000,1.00000,110.00000)
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(96.00000,2.50000,0.50000)
+
+[sub_resource type="BoxShape3D" id="s1"]
+size = Vector3(96.00000,2.50000,0.50000)
+
+[sub_resource type="BoxMesh" id="m2"]
+size = Vector3(96.12000,0.22000,0.62000)
+
+[sub_resource type="BoxShape3D" id="s2"]
+size = Vector3(96.12000,0.22000,0.62000)
+
+[sub_resource type="BoxMesh" id="m3"]
+size = Vector3(0.50000,3.00000,50.00000)
+
+[sub_resource type="BoxShape3D" id="s3"]
+size = Vector3(0.50000,3.00000,50.00000)
+
+[sub_resource type="BoxMesh" id="m4"]
+size = Vector3(0.62000,0.22000,50.12000)
+
+[sub_resource type="BoxShape3D" id="s4"]
+size = Vector3(0.62000,0.22000,50.12000)
+
+[sub_resource type="CylinderMesh" id="m5"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 12
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s5"]
+size = Vector3(6.00000,12.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m6"]
+top_radius = 3.05
+bottom_radius = 3.05
+height = 1
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s6"]
+size = Vector3(6.10000,1.00000,6.10000)
+
+[sub_resource type="BoxMesh" id="m7"]
+size = Vector3(3.00000,0.01500,0.11000)
+
+[sub_resource type="BoxShape3D" id="s7"]
+size = Vector3(3.00000,0.01500,0.11000)
+
+[sub_resource type="CylinderMesh" id="m8"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 9
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s8"]
+size = Vector3(6.00000,9.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m9"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 13
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s9"]
+size = Vector3(6.00000,13.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m10"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 10
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s10"]
+size = Vector3(6.00000,10.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m11"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 7
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s11"]
+size = Vector3(6.00000,7.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m12"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 11
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s12"]
+size = Vector3(6.00000,11.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m13"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 5
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s13"]
+size = Vector3(6.00000,5.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m14"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 8
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s14"]
+size = Vector3(6.00000,8.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m15"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 6
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s15"]
+size = Vector3(6.00000,6.00000,6.00000)
+
+[sub_resource type="CylinderMesh" id="m16"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 0.025
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s16"]
+size = Vector3(6.00000,0.02500,6.00000)
+
+[sub_resource type="BoxMesh" id="m17"]
+size = Vector3(0.43000,0.02000,2.00000)
+
+[sub_resource type="BoxShape3D" id="s17"]
+size = Vector3(0.43000,0.02000,2.00000)
+
+[sub_resource type="BoxMesh" id="m18"]
+size = Vector3(6.00000,3.40000,0.58000)
+
+[sub_resource type="BoxShape3D" id="s18"]
+size = Vector3(6.00000,3.40000,0.58000)
+
+[sub_resource type="BoxMesh" id="m19"]
+size = Vector3(6.12000,0.22000,0.70000)
+
+[sub_resource type="BoxShape3D" id="s19"]
+size = Vector3(6.12000,0.22000,0.70000)
+
+[sub_resource type="BoxMesh" id="m20"]
+size = Vector3(0.58000,3.40000,4.00000)
+
+[sub_resource type="BoxShape3D" id="s20"]
+size = Vector3(0.58000,3.40000,4.00000)
+
+[sub_resource type="BoxMesh" id="m21"]
+size = Vector3(0.70000,0.22000,4.12000)
+
+[sub_resource type="BoxShape3D" id="s21"]
+size = Vector3(0.70000,0.22000,4.12000)
+
+[sub_resource type="BoxMesh" id="m22"]
+size = Vector3(1.65000,1.65000,1.65000)
+
+[sub_resource type="BoxShape3D" id="s22"]
+size = Vector3(1.65000,1.65000,1.65000)
+
+[sub_resource type="BoxMesh" id="m23"]
+size = Vector3(0.15000,1.68000,1.74000)
+
+[sub_resource type="BoxShape3D" id="s23"]
+size = Vector3(0.15000,1.68000,1.74000)
+
+[sub_resource type="BoxMesh" id="m24"]
+size = Vector3(1.74000,1.68000,0.15000)
+
+[sub_resource type="BoxShape3D" id="s24"]
+size = Vector3(1.74000,1.68000,0.15000)
+
+[sub_resource type="BoxMesh" id="m25"]
+size = Vector3(1.75000,0.09000,0.16000)
+
+[sub_resource type="BoxShape3D" id="s25"]
+size = Vector3(1.75000,0.09000,0.16000)
+
+[sub_resource type="BoxMesh" id="m26"]
+size = Vector3(0.12000,2.03725,0.12000)
+
+[sub_resource type="BoxShape3D" id="s26"]
+size = Vector3(0.12000,2.03725,0.12000)
+
+[sub_resource type="BoxMesh" id="m27"]
+size = Vector3(0.62000,3.40000,4.00000)
+
+[sub_resource type="BoxShape3D" id="s27"]
+size = Vector3(0.62000,3.40000,4.00000)
+
+[sub_resource type="BoxMesh" id="m28"]
+size = Vector3(0.74000,0.22000,4.12000)
+
+[sub_resource type="BoxShape3D" id="s28"]
+size = Vector3(0.74000,0.22000,4.12000)
+
+[sub_resource type="BoxMesh" id="m29"]
+size = Vector3(0.20000,0.02000,6.00000)
+
+[sub_resource type="BoxShape3D" id="s29"]
+size = Vector3(0.20000,0.02000,6.00000)
+
+[sub_resource type="BoxMesh" id="m30"]
+size = Vector3(6.00000,0.02000,0.20000)
+
+[sub_resource type="BoxShape3D" id="s30"]
+size = Vector3(6.00000,0.02000,0.20000)
+
+[sub_resource type="BoxMesh" id="m31"]
+size = Vector3(0.62000,0.02000,0.62000)
+
+[sub_resource type="BoxShape3D" id="s31"]
+size = Vector3(0.62000,0.02000,0.62000)
+
+[sub_resource type="CylinderMesh" id="m32"]
+top_radius = 4.0
+bottom_radius = 4.0
+height = 11.2
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s32"]
+size = Vector3(8.00000,11.20000,8.00000)
+
+[sub_resource type="BoxMesh" id="m33"]
+size = Vector3(7.28000,11.20000,7.28000)
+
+[sub_resource type="BoxShape3D" id="s33"]
+size = Vector3(7.28000,11.20000,7.28000)
+
+[sub_resource type="CylinderMesh" id="m34"]
+top_radius = 4.05
+bottom_radius = 4.05
+height = 0.4
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s34"]
+size = Vector3(8.10000,0.40000,8.10000)
+
+[sub_resource type="CylinderMesh" id="m35"]
+top_radius = 4.1
+bottom_radius = 4.1
+height = 0.25
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s35"]
+size = Vector3(8.20000,0.25000,8.20000)
+
+[sub_resource type="CylinderMesh" id="m36"]
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.75
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s36"]
+size = Vector3(1.00000,0.75000,1.00000)
+
+[sub_resource type="CylinderMesh" id="m37"]
+top_radius = 3.0
+bottom_radius = 3.0
+height = 10.4
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s37"]
+size = Vector3(6.00000,10.40000,6.00000)
+
+[sub_resource type="BoxMesh" id="m38"]
+size = Vector3(5.46000,10.40000,5.46000)
+
+[sub_resource type="BoxShape3D" id="s38"]
+size = Vector3(5.46000,10.40000,5.46000)
+
+[sub_resource type="CylinderMesh" id="m39"]
+top_radius = 3.05
+bottom_radius = 3.05
+height = 0.4
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s39"]
+size = Vector3(6.10000,0.40000,6.10000)
+
+[sub_resource type="CylinderMesh" id="m40"]
+top_radius = 3.1
+bottom_radius = 3.1
+height = 0.25
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s40"]
+size = Vector3(6.20000,0.25000,6.20000)
+
+[sub_resource type="CylinderMesh" id="m41"]
+top_radius = 2.5
+bottom_radius = 2.5
+height = 10.0
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s41"]
+size = Vector3(5.00000,10.00000,5.00000)
+
+[sub_resource type="BoxMesh" id="m42"]
+size = Vector3(4.55000,10.00000,4.55000)
+
+[sub_resource type="BoxShape3D" id="s42"]
+size = Vector3(4.55000,10.00000,4.55000)
+
+[sub_resource type="CylinderMesh" id="m43"]
+top_radius = 2.55
+bottom_radius = 2.55
+height = 0.4
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s43"]
+size = Vector3(5.10000,0.40000,5.10000)
+
+[sub_resource type="CylinderMesh" id="m44"]
+top_radius = 2.6
+bottom_radius = 2.6
+height = 0.25
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s44"]
+size = Vector3(5.20000,0.25000,5.20000)
+
+[sub_resource type="CylinderMesh" id="m45"]
+top_radius = 3.5
+bottom_radius = 3.5
+height = 10.8
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s45"]
+size = Vector3(7.00000,10.80000,7.00000)
+
+[sub_resource type="BoxMesh" id="m46"]
+size = Vector3(6.37000,10.80000,6.37000)
+
+[sub_resource type="BoxShape3D" id="s46"]
+size = Vector3(6.37000,10.80000,6.37000)
+
+[sub_resource type="CylinderMesh" id="m47"]
+top_radius = 3.55
+bottom_radius = 3.55
+height = 0.4
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s47"]
+size = Vector3(7.10000,0.40000,7.10000)
+
+[sub_resource type="CylinderMesh" id="m48"]
+top_radius = 3.6
+bottom_radius = 3.6
+height = 0.25
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s48"]
+size = Vector3(7.20000,0.25000,7.20000)
+
+[sub_resource type="CylinderMesh" id="m49"]
+top_radius = 0.295
+bottom_radius = 0.295
+height = 32
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s49"]
+size = Vector3(0.59000,32.00000,0.59000)
+
+[sub_resource type="BoxMesh" id="m50"]
+size = Vector3(0.45000,6.00000,0.45000)
+
+[sub_resource type="BoxShape3D" id="s50"]
+size = Vector3(0.45000,6.00000,0.45000)
+
+[sub_resource type="BoxMesh" id="m51"]
+size = Vector3(7.00000,2.95000,2.80000)
+
+[sub_resource type="BoxShape3D" id="s51"]
+size = Vector3(7.00000,2.95000,2.80000)
+
+[sub_resource type="BoxMesh" id="m52"]
+size = Vector3(0.17000,2.70000,0.09000)
+
+[sub_resource type="BoxShape3D" id="s52"]
+size = Vector3(0.17000,2.70000,0.09000)
+
+[sub_resource type="BoxMesh" id="m53"]
+size = Vector3(0.08000,2.68000,0.07000)
+
+[sub_resource type="BoxShape3D" id="s53"]
+size = Vector3(0.08000,2.68000,0.07000)
+
+[sub_resource type="BoxMesh" id="m54"]
+size = Vector3(7.10000,0.14000,0.18000)
+
+[sub_resource type="BoxShape3D" id="s54"]
+size = Vector3(7.10000,0.14000,0.18000)
+
+[sub_resource type="BoxMesh" id="m55"]
+size = Vector3(0.84000,0.35000,0.02500)
+
+[sub_resource type="BoxShape3D" id="s55"]
+size = Vector3(0.84000,0.35000,0.02500)
+
+[sub_resource type="BoxMesh" id="m56"]
+size = Vector3(5.00000,1.40000,1.00000)
+
+[sub_resource type="BoxShape3D" id="s56"]
+size = Vector3(5.00000,1.40000,1.00000)
+
+[sub_resource type="BoxMesh" id="m57"]
+size = Vector3(5.12000,0.22000,1.12000)
+
+[sub_resource type="BoxShape3D" id="s57"]
+size = Vector3(5.12000,0.22000,1.12000)
+
+[sub_resource type="CylinderMesh" id="m58"]
+top_radius = 2.5
+bottom_radius = 2.5
+height = 12
+radial_segments = 24
+rings = 1
+
+[sub_resource type="BoxShape3D" id="s58"]
+size = Vector3(5.00000,12.00000,5.00000)
+
+[sub_resource type="BoxMesh" id="m59"]
+size = Vector3(4.55000,12.00000,4.55000)
+
+[sub_resource type="BoxShape3D" id="s59"]
+size = Vector3(4.55000,12.00000,4.55000)
+
+[node name="Rihtim" type="Node3D"]
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-58,12,0)
+light_color = Color(1,0.89,0.73,1)
+light_energy = 1.6
+shadow_enabled = true
+directional_shadow_max_distance = 140.0
+[node name="Collision" type="StaticBody3D" parent="."]
+
+[node name="Arena" type="Node3D" parent="."]
+
+[node name="iron2" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,-0.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m0")
+material_override = SubResource("iron")
+
+[node name="C3" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0.00000,-0.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s0")
+
+[node name="sand4" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,1.25000,-24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m1")
+material_override = SubResource("sand")
+
+[node name="C5" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0.00000,1.25000,-24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s1")
+
+[node name="trim6" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,0.11000,-24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m2")
+material_override = SubResource("trim")
+
+[node name="pale7" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,2.61000,-24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m2")
+material_override = SubResource("pale")
+
+[node name="sand8" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-47.90000,1.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m3")
+material_override = SubResource("sand")
+
+[node name="C9" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-47.90000,1.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s3")
+
+[node name="trim10" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-47.90000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m4")
+material_override = SubResource("trim")
+
+[node name="pale11" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-47.90000,3.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m4")
+material_override = SubResource("pale")
+
+[node name="base12" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,6.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m5")
+material_override = SubResource("base")
+
+[node name="orange13" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,10.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold14" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base15" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,4.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m8")
+material_override = SubResource("base")
+
+[node name="orange16" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,7.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold17" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base18" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,6.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m9")
+material_override = SubResource("base")
+
+[node name="orange19" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,11.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold20" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base21" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,5.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m10")
+material_override = SubResource("base")
+
+[node name="orange22" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,8.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold23" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base24" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,3.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m11")
+material_override = SubResource("base")
+
+[node name="orange25" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,5.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold26" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base27" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,5.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m12")
+material_override = SubResource("base")
+
+[node name="orange28" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,9.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold29" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base30" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,2.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m13")
+material_override = SubResource("base")
+
+[node name="orange31" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,3.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold32" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base33" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,5.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m10")
+material_override = SubResource("base")
+
+[node name="orange34" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,8.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold35" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base36" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,6.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m5")
+material_override = SubResource("base")
+
+[node name="orange37" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,10.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold38" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base39" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,4.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m8")
+material_override = SubResource("base")
+
+[node name="orange40" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,7.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold41" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base42" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,6.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m5")
+material_override = SubResource("base")
+
+[node name="orange43" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,10.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold44" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base45" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,4.00000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m14")
+material_override = SubResource("base")
+
+[node name="orange46" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,6.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold47" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base48" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,6.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m9")
+material_override = SubResource("base")
+
+[node name="orange49" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,11.50000,-32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold50" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,0.01550,-23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="sand51" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,1.25000,24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m1")
+material_override = SubResource("sand")
+
+[node name="C52" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0.00000,1.25000,24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s1")
+
+[node name="trim53" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,0.11000,24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m2")
+material_override = SubResource("trim")
+
+[node name="pale54" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,2.61000,24.90000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m2")
+material_override = SubResource("pale")
+
+[node name="sand55" type="MeshInstance3D" parent="Arena"]
+position = Vector3(47.90000,1.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m3")
+material_override = SubResource("sand")
+
+[node name="C56" type="CollisionShape3D" parent="Collision"]
+position = Vector3(47.90000,1.50000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s3")
+
+[node name="trim57" type="MeshInstance3D" parent="Arena"]
+position = Vector3(47.90000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m4")
+material_override = SubResource("trim")
+
+[node name="pale58" type="MeshInstance3D" parent="Arena"]
+position = Vector3(47.90000,3.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m4")
+material_override = SubResource("pale")
+
+[node name="base59" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,2.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m13")
+material_override = SubResource("base")
+
+[node name="orange60" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,3.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold61" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-48.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base62" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,3.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m11")
+material_override = SubResource("base")
+
+[node name="orange63" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,5.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold64" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-40.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base65" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,6.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m5")
+material_override = SubResource("base")
+
+[node name="orange66" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,10.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold67" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-32.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base68" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,5.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m10")
+material_override = SubResource("base")
+
+[node name="orange69" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,8.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold70" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-24.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base71" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,3.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m11")
+material_override = SubResource("base")
+
+[node name="orange72" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,5.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold73" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-16.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base74" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,5.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m10")
+material_override = SubResource("base")
+
+[node name="orange75" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,8.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold76" type="MeshInstance3D" parent="Arena"]
+position = Vector3(-8.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base77" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,4.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m14")
+material_override = SubResource("base")
+
+[node name="orange78" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,6.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold79" type="MeshInstance3D" parent="Arena"]
+position = Vector3(0.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base80" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,2.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m13")
+material_override = SubResource("base")
+
+[node name="orange81" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,3.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold82" type="MeshInstance3D" parent="Arena"]
+position = Vector3(8.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base83" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,4.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m14")
+material_override = SubResource("base")
+
+[node name="orange84" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,6.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold85" type="MeshInstance3D" parent="Arena"]
+position = Vector3(16.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base86" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,3.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m15")
+material_override = SubResource("base")
+
+[node name="orange87" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,4.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold88" type="MeshInstance3D" parent="Arena"]
+position = Vector3(24.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base89" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,6.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m9")
+material_override = SubResource("base")
+
+[node name="orange90" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,11.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold91" type="MeshInstance3D" parent="Arena"]
+position = Vector3(32.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base92" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,5.00000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m10")
+material_override = SubResource("base")
+
+[node name="orange93" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,8.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold94" type="MeshInstance3D" parent="Arena"]
+position = Vector3(40.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="base95" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,5.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m12")
+material_override = SubResource("base")
+
+[node name="orange96" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,9.50000,32.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m6")
+material_override = SubResource("orange")
+
+[node name="gold97" type="MeshInstance3D" parent="Arena"]
+position = Vector3(48.00000,0.01550,23.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m7")
+material_override = SubResource("gold")
+
+[node name="Blue" type="Node3D" parent="."]
+
+[node name="blue99" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-41.00000,0.02250,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m16")
+material_override = SubResource("blue")
+
+[node name="white100" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-41.00000,0.05000,-0.74000)
+rotation_degrees = Vector3(0.00000,40.00000,0.00000)
+mesh = SubResource("m17")
+material_override = SubResource("white")
+
+[node name="sand101" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,1.70000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m18")
+material_override = SubResource("sand")
+
+[node name="C102" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-39.00000,1.70000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s18")
+
+[node name="trim103" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,0.11000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("trim")
+
+[node name="pale104" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,3.51000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("pale")
+
+[node name="sand105" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,1.70000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m20")
+material_override = SubResource("sand")
+
+[node name="C106" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-35.00000,1.70000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s20")
+
+[node name="trim107" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,0.11000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("trim")
+
+[node name="pale108" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,3.51000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("pale")
+
+[node name="pine109" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.82500,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m22")
+material_override = SubResource("pine")
+
+[node name="C110" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-45.00000,0.82500,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s22")
+
+[node name="bark111" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.73000,0.84000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark112" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,-5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim113" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,1.69500,-5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim114" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,-5.82490)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="bark115" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-44.27000,0.84000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark116" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,-4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim117" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,1.69500,-4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim118" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,-4.17510)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="white119" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-41.00000,0.05000,0.74000)
+rotation_degrees = Vector3(0.00000,-40.00000,0.00000)
+mesh = SubResource("m17")
+material_override = SubResource("white")
+
+[node name="sand120" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,1.70000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m18")
+material_override = SubResource("sand")
+
+[node name="C121" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-39.00000,1.70000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s18")
+
+[node name="trim122" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,0.11000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("trim")
+
+[node name="pale123" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-39.00000,3.51000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("pale")
+
+[node name="sand124" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,1.70000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m20")
+material_override = SubResource("sand")
+
+[node name="C125" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-35.00000,1.70000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s20")
+
+[node name="trim126" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,0.11000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("trim")
+
+[node name="pale127" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-35.00000,3.51000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("pale")
+
+[node name="pine128" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.82500,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m22")
+material_override = SubResource("pine")
+
+[node name="C129" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-45.00000,0.82500,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s22")
+
+[node name="bark130" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.73000,0.84000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark131" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim132" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,1.69500,4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim133" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,4.17510)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="bark134" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-44.27000,0.84000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark135" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim136" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,1.69500,5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim137" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-45.00000,0.84000,5.82490)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="sand138" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-34.00000,1.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m27")
+material_override = SubResource("sand")
+
+[node name="C139" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-34.00000,1.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s27")
+
+[node name="trim140" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-34.00000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m28")
+material_override = SubResource("trim")
+
+[node name="pale141" type="MeshInstance3D" parent="Blue"]
+position = Vector3(-34.00000,3.51000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m28")
+material_override = SubResource("pale")
+
+[node name="Spawn1" type="Marker3D" parent="Blue"]
+position = Vector3(-41.00000,0.12000,-3.12000)
+rotation_degrees = Vector3(0.00000,-90.00000,0.00000)
+
+[node name="Spawn2" type="Marker3D" parent="Blue"]
+position = Vector3(-41.00000,0.12000,-1.56000)
+rotation_degrees = Vector3(0.00000,-90.00000,0.00000)
+
+[node name="Spawn3" type="Marker3D" parent="Blue"]
+position = Vector3(-41.00000,0.12000,0.00000)
+rotation_degrees = Vector3(0.00000,-90.00000,0.00000)
+
+[node name="Spawn4" type="Marker3D" parent="Blue"]
+position = Vector3(-41.00000,0.12000,1.56000)
+rotation_degrees = Vector3(0.00000,-90.00000,0.00000)
+
+[node name="Spawn5" type="Marker3D" parent="Blue"]
+position = Vector3(-41.00000,0.12000,3.12000)
+rotation_degrees = Vector3(0.00000,-90.00000,0.00000)
+
+[node name="Red" type="Node3D" parent="."]
+
+[node name="red148" type="MeshInstance3D" parent="Red"]
+position = Vector3(41.00000,0.02250,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m16")
+material_override = SubResource("red")
+
+[node name="white149" type="MeshInstance3D" parent="Red"]
+position = Vector3(41.00000,0.05000,-0.74000)
+rotation_degrees = Vector3(0.00000,-40.00000,0.00000)
+mesh = SubResource("m17")
+material_override = SubResource("white")
+
+[node name="sand150" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,1.70000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m18")
+material_override = SubResource("sand")
+
+[node name="C151" type="CollisionShape3D" parent="Collision"]
+position = Vector3(39.00000,1.70000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s18")
+
+[node name="trim152" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,0.11000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("trim")
+
+[node name="pale153" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,3.51000,-7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("pale")
+
+[node name="sand154" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,1.70000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m20")
+material_override = SubResource("sand")
+
+[node name="C155" type="CollisionShape3D" parent="Collision"]
+position = Vector3(35.00000,1.70000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s20")
+
+[node name="trim156" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,0.11000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("trim")
+
+[node name="pale157" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,3.51000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("pale")
+
+[node name="pine158" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.82500,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m22")
+material_override = SubResource("pine")
+
+[node name="C159" type="CollisionShape3D" parent="Collision"]
+position = Vector3(45.00000,0.82500,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s22")
+
+[node name="bark160" type="MeshInstance3D" parent="Red"]
+position = Vector3(44.27000,0.84000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark161" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,-5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim162" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,1.69500,-5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim163" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,-5.82490)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="bark164" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.73000,0.84000,-5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark165" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,-4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim166" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,1.69500,-4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim167" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,-4.17510)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="white168" type="MeshInstance3D" parent="Red"]
+position = Vector3(41.00000,0.05000,0.74000)
+rotation_degrees = Vector3(0.00000,40.00000,0.00000)
+mesh = SubResource("m17")
+material_override = SubResource("white")
+
+[node name="sand169" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,1.70000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m18")
+material_override = SubResource("sand")
+
+[node name="C170" type="CollisionShape3D" parent="Collision"]
+position = Vector3(39.00000,1.70000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s18")
+
+[node name="trim171" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,0.11000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("trim")
+
+[node name="pale172" type="MeshInstance3D" parent="Red"]
+position = Vector3(39.00000,3.51000,7.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m19")
+material_override = SubResource("pale")
+
+[node name="sand173" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,1.70000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m20")
+material_override = SubResource("sand")
+
+[node name="C174" type="CollisionShape3D" parent="Collision"]
+position = Vector3(35.00000,1.70000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s20")
+
+[node name="trim175" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,0.11000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("trim")
+
+[node name="pale176" type="MeshInstance3D" parent="Red"]
+position = Vector3(35.00000,3.51000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m21")
+material_override = SubResource("pale")
+
+[node name="pine177" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.82500,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m22")
+material_override = SubResource("pine")
+
+[node name="C178" type="CollisionShape3D" parent="Collision"]
+position = Vector3(45.00000,0.82500,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s22")
+
+[node name="bark179" type="MeshInstance3D" parent="Red"]
+position = Vector3(44.27000,0.84000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark180" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim181" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,1.69500,4.27000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim182" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,4.17510)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="bark183" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.73000,0.84000,5.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m23")
+material_override = SubResource("bark")
+
+[node name="bark184" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m24")
+material_override = SubResource("bark")
+
+[node name="trim185" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,1.69500,5.73000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m25")
+material_override = SubResource("trim")
+
+[node name="trim186" type="MeshInstance3D" parent="Red"]
+position = Vector3(45.00000,0.84000,5.82490)
+rotation_degrees = Vector3(43.40886,90.00000,0.00000)
+mesh = SubResource("m26")
+material_override = SubResource("trim")
+
+[node name="sand187" type="MeshInstance3D" parent="Red"]
+position = Vector3(34.00000,1.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m27")
+material_override = SubResource("sand")
+
+[node name="C188" type="CollisionShape3D" parent="Collision"]
+position = Vector3(34.00000,1.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s27")
+
+[node name="trim189" type="MeshInstance3D" parent="Red"]
+position = Vector3(34.00000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m28")
+material_override = SubResource("trim")
+
+[node name="pale190" type="MeshInstance3D" parent="Red"]
+position = Vector3(34.00000,3.51000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m28")
+material_override = SubResource("pale")
+
+[node name="Spawn1" type="Marker3D" parent="Red"]
+position = Vector3(41.00000,0.12000,-3.12000)
+rotation_degrees = Vector3(0.00000,90.00000,0.00000)
+
+[node name="Spawn2" type="Marker3D" parent="Red"]
+position = Vector3(41.00000,0.12000,-1.56000)
+rotation_degrees = Vector3(0.00000,90.00000,0.00000)
+
+[node name="Spawn3" type="Marker3D" parent="Red"]
+position = Vector3(41.00000,0.12000,0.00000)
+rotation_degrees = Vector3(0.00000,90.00000,0.00000)
+
+[node name="Spawn4" type="Marker3D" parent="Red"]
+position = Vector3(41.00000,0.12000,1.56000)
+rotation_degrees = Vector3(0.00000,90.00000,0.00000)
+
+[node name="Spawn5" type="Marker3D" parent="Red"]
+position = Vector3(41.00000,0.12000,3.12000)
+rotation_degrees = Vector3(0.00000,90.00000,0.00000)
+
+[node name="Square" type="Node3D" parent="."]
+
+[node name="gold197" type="MeshInstance3D" parent="Square"]
+position = Vector3(-3.00000,0.02200,-15.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m29")
+material_override = SubResource("gold")
+
+[node name="gold198" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02200,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m30")
+material_override = SubResource("gold")
+
+[node name="gold199" type="MeshInstance3D" parent="Square"]
+position = Vector3(3.00000,0.02200,-15.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m29")
+material_override = SubResource("gold")
+
+[node name="gold200" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02200,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m30")
+material_override = SubResource("gold")
+
+[node name="A" type="Marker3D" parent="Square"]
+position = Vector3(0.00000,0.08000,-15.00000)
+
+[node name="gold202" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-16.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold203" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02600,-16.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold204" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-16.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold205" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,-15.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold206" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-15.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold207" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-15.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold208" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,-15.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold209" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,-15.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold210" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-15.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold211" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-15.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold212" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,-15.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold213" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,-14.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold214" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-14.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold215" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02600,-14.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold216" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-14.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold217" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,-14.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold218" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,-14.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold219" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-14.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold220" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-14.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold221" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,-14.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold222" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,-13.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold223" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,-13.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold224" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,-13.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold225" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,-13.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold226" type="MeshInstance3D" parent="Square"]
+position = Vector3(-3.00000,0.02200,16.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m29")
+material_override = SubResource("gold")
+
+[node name="gold227" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02200,13.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m30")
+material_override = SubResource("gold")
+
+[node name="gold228" type="MeshInstance3D" parent="Square"]
+position = Vector3(3.00000,0.02200,16.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m29")
+material_override = SubResource("gold")
+
+[node name="gold229" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02200,19.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m30")
+material_override = SubResource("gold")
+
+[node name="B" type="Marker3D" parent="Square"]
+position = Vector3(0.00000,0.08000,16.00000)
+
+[node name="gold231" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,14.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold232" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,14.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold233" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02600,14.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold234" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,14.45000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold235" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,15.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold236" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,15.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold237" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,15.07000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold238" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,15.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold239" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,15.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold240" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02600,15.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold241" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,15.69000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold242" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,16.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold243" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,16.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold244" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,16.31000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold245" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,16.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold246" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,16.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold247" type="MeshInstance3D" parent="Square"]
+position = Vector3(1.24000,0.02600,16.93000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold248" type="MeshInstance3D" parent="Square"]
+position = Vector3(-1.24000,0.02600,17.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold249" type="MeshInstance3D" parent="Square"]
+position = Vector3(-0.62000,0.02600,17.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold250" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.00000,0.02600,17.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="gold251" type="MeshInstance3D" parent="Square"]
+position = Vector3(0.62000,0.02600,17.55000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m31")
+material_override = SubResource("gold")
+
+[node name="Districtblue" type="Node3D" parent="."]
+
+[node name="white253" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,5.60000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m32")
+material_override = SubResource("white")
+
+[node name="C254" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-25.00000,5.60000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s33")
+
+[node name="iron255" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,0.20000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("iron")
+
+[node name="orange256" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,4.68000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("orange")
+
+[node name="orange257" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,9.83200,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("orange")
+
+[node name="iron258" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,11.32500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m35")
+material_override = SubResource("iron")
+
+[node name="base259" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-25.00000,11.57500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white260" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,5.20000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m37")
+material_override = SubResource("white")
+
+[node name="C261" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-16.00000,5.20000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s38")
+
+[node name="iron262" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,0.20000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("iron")
+
+[node name="orange263" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,4.36000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("orange")
+
+[node name="orange264" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,9.14400,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("orange")
+
+[node name="iron265" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,10.52500,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m40")
+material_override = SubResource("iron")
+
+[node name="base266" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,10.77500,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white267" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,5.00000,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m41")
+material_override = SubResource("white")
+
+[node name="C268" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-8.00000,5.00000,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s42")
+
+[node name="iron269" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,0.20000,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("iron")
+
+[node name="orange270" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,4.20000,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="orange271" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,8.80000,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="iron272" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,10.12500,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m44")
+material_override = SubResource("iron")
+
+[node name="base273" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-8.00000,10.37500,-8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white274" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,5.40000,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m45")
+material_override = SubResource("white")
+
+[node name="C275" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-26.00000,5.40000,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s46")
+
+[node name="iron276" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,0.20000,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("iron")
+
+[node name="orange277" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,4.52000,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("orange")
+
+[node name="orange278" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,9.48800,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("orange")
+
+[node name="iron279" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,10.92500,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m48")
+material_override = SubResource("iron")
+
+[node name="base280" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-26.00000,11.17500,-17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white281" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,5.00000,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m41")
+material_override = SubResource("white")
+
+[node name="C282" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-6.00000,5.00000,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s42")
+
+[node name="iron283" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,0.20000,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("iron")
+
+[node name="orange284" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,4.20000,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="orange285" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,8.80000,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="iron286" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,10.12500,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m44")
+material_override = SubResource("iron")
+
+[node name="base287" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-6.00000,10.37500,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="orange288" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,21.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="orange289" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,22.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="base290" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-5.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C291" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-5.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base292" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-21.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C293" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-21.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base294" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-31.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C295" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-31.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="orange296" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,21.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="orange297" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.00000,22.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="base298" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-5.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C299" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-5.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base300" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-21.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C301" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-21.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base302" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-31.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C303" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-31.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="blue304" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.00000,1.47500,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m51")
+material_override = SubResource("blue")
+
+[node name="C305" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-15.00000,1.47500,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s51")
+
+[node name="blue306" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.18000,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue307" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-17.75600,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue308" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-17.33200,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue309" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.90800,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue310" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.48400,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue311" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.06000,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue312" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.63600,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue313" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.21200,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue314" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-14.78800,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue315" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-14.36400,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue316" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.94000,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue317" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.51600,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue318" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.09200,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue319" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-12.66800,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue320" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-12.24400,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue321" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.82000,1.47000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="iron322" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.54000,1.48000,-18.96000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron323" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.54000,1.48000,-18.28000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron324" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.54000,1.48000,-17.72000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron325" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.54000,1.48000,-17.04000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="blue326" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.00000,0.07000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("blue")
+
+[node name="blue327" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.00000,2.90000,-19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("blue")
+
+[node name="white328" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-17.60000,2.17500,-19.49000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m55")
+material_override = SubResource("white")
+
+[node name="blue329" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-18.18000,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue330" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-17.75600,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue331" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-17.33200,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue332" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.90800,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue333" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.48400,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue334" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-16.06000,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue335" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.63600,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue336" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.21200,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue337" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-14.78800,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue338" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-14.36400,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue339" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.94000,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue340" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.51600,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue341" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-13.09200,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue342" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-12.66800,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue343" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-12.24400,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="blue344" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.82000,1.47000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("blue")
+
+[node name="iron345" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.46000,1.48000,-18.96000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron346" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.46000,1.48000,-18.28000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron347" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.46000,1.48000,-17.72000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron348" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.46000,1.48000,-17.04000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="blue349" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.00000,0.07000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("blue")
+
+[node name="blue350" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-15.00000,2.90000,-16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("blue")
+
+[node name="white351" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-12.40000,2.17500,-16.51000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m55")
+material_override = SubResource("white")
+
+[node name="sand352" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.00000,0.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m56")
+material_override = SubResource("sand")
+
+[node name="C353" type="CollisionShape3D" parent="Collision"]
+position = Vector3(-11.00000,0.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s56")
+
+[node name="trim354" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.00000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m57")
+material_override = SubResource("trim")
+
+[node name="pale355" type="MeshInstance3D" parent="Districtblue"]
+position = Vector3(-11.00000,1.51000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m57")
+material_override = SubResource("pale")
+
+[node name="Districtred" type="Node3D" parent="."]
+
+[node name="white357" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,5.60000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m32")
+material_override = SubResource("white")
+
+[node name="C358" type="CollisionShape3D" parent="Collision"]
+position = Vector3(25.00000,5.60000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s33")
+
+[node name="iron359" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,0.20000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("iron")
+
+[node name="orange360" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,4.68000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("orange")
+
+[node name="orange361" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,9.83200,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m34")
+material_override = SubResource("orange")
+
+[node name="iron362" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,11.32500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m35")
+material_override = SubResource("iron")
+
+[node name="base363" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(25.00000,11.57500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white364" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,5.20000,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m37")
+material_override = SubResource("white")
+
+[node name="C365" type="CollisionShape3D" parent="Collision"]
+position = Vector3(16.00000,5.20000,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s38")
+
+[node name="iron366" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,0.20000,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("iron")
+
+[node name="orange367" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,4.36000,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("orange")
+
+[node name="orange368" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,9.14400,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m39")
+material_override = SubResource("orange")
+
+[node name="iron369" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,10.52500,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m40")
+material_override = SubResource("iron")
+
+[node name="base370" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,10.77500,-12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white371" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,5.00000,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m41")
+material_override = SubResource("white")
+
+[node name="C372" type="CollisionShape3D" parent="Collision"]
+position = Vector3(8.00000,5.00000,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s42")
+
+[node name="iron373" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,0.20000,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("iron")
+
+[node name="orange374" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,4.20000,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="orange375" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,8.80000,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="iron376" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,10.12500,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m44")
+material_override = SubResource("iron")
+
+[node name="base377" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(8.00000,10.37500,8.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white378" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,5.40000,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m45")
+material_override = SubResource("white")
+
+[node name="C379" type="CollisionShape3D" parent="Collision"]
+position = Vector3(26.00000,5.40000,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s46")
+
+[node name="iron380" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,0.20000,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("iron")
+
+[node name="orange381" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,4.52000,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("orange")
+
+[node name="orange382" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,9.48800,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m47")
+material_override = SubResource("orange")
+
+[node name="iron383" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,10.92500,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m48")
+material_override = SubResource("iron")
+
+[node name="base384" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(26.00000,11.17500,17.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="white385" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,5.00000,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m41")
+material_override = SubResource("white")
+
+[node name="C386" type="CollisionShape3D" parent="Collision"]
+position = Vector3(6.00000,5.00000,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s42")
+
+[node name="iron387" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,0.20000,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("iron")
+
+[node name="orange388" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,4.20000,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="orange389" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,8.80000,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="iron390" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,10.12500,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m44")
+material_override = SubResource("iron")
+
+[node name="base391" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(6.00000,10.37500,-18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")
+
+[node name="orange392" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,21.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="orange393" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,22.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="base394" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(5.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C395" type="CollisionShape3D" parent="Collision"]
+position = Vector3(5.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base396" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(21.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C397" type="CollisionShape3D" parent="Collision"]
+position = Vector3(21.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base398" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(31.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C399" type="CollisionShape3D" parent="Collision"]
+position = Vector3(31.00000,3.00000,-9.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="orange400" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,21.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="orange401" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.00000,22.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,90.00000)
+mesh = SubResource("m49")
+material_override = SubResource("orange")
+
+[node name="base402" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(5.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C403" type="CollisionShape3D" parent="Collision"]
+position = Vector3(5.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base404" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(21.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C405" type="CollisionShape3D" parent="Collision"]
+position = Vector3(21.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="base406" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(31.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m50")
+material_override = SubResource("base")
+
+[node name="C407" type="CollisionShape3D" parent="Collision"]
+position = Vector3(31.00000,3.00000,12.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s50")
+
+[node name="red408" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.00000,1.47500,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m51")
+material_override = SubResource("red")
+
+[node name="C409" type="CollisionShape3D" parent="Collision"]
+position = Vector3(15.00000,1.47500,18.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s51")
+
+[node name="red410" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.82000,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red411" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(12.24400,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red412" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(12.66800,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red413" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.09200,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red414" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.51600,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red415" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.94000,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red416" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(14.36400,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red417" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(14.78800,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red418" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.21200,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red419" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.63600,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red420" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.06000,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red421" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.48400,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red422" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.90800,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red423" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(17.33200,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red424" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(17.75600,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red425" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.18000,1.47000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="iron426" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.46000,1.48000,17.04000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron427" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.46000,1.48000,17.72000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron428" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.46000,1.48000,18.28000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron429" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.46000,1.48000,18.96000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="red430" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.00000,0.07000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("red")
+
+[node name="red431" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.00000,2.90000,16.57000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("red")
+
+[node name="white432" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(12.40000,2.17500,16.51000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m55")
+material_override = SubResource("white")
+
+[node name="red433" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.82000,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red434" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(12.24400,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red435" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(12.66800,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red436" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.09200,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red437" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.51600,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red438" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(13.94000,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red439" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(14.36400,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red440" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(14.78800,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red441" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.21200,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red442" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.63600,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red443" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.06000,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red444" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.48400,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red445" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(16.90800,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red446" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(17.33200,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red447" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(17.75600,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="red448" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.18000,1.47000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m52")
+material_override = SubResource("red")
+
+[node name="iron449" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.54000,1.48000,17.04000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron450" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.54000,1.48000,17.72000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron451" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.54000,1.48000,18.28000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="iron452" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(18.54000,1.48000,18.96000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m53")
+material_override = SubResource("iron")
+
+[node name="red453" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.00000,0.07000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("red")
+
+[node name="red454" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(15.00000,2.90000,19.43000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m54")
+material_override = SubResource("red")
+
+[node name="white455" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(17.60000,2.17500,19.49000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m55")
+material_override = SubResource("white")
+
+[node name="sand456" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.00000,0.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m56")
+material_override = SubResource("sand")
+
+[node name="C457" type="CollisionShape3D" parent="Collision"]
+position = Vector3(11.00000,0.70000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s56")
+
+[node name="trim458" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.00000,0.11000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m57")
+material_override = SubResource("trim")
+
+[node name="pale459" type="MeshInstance3D" parent="Districtred"]
+position = Vector3(11.00000,1.51000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m57")
+material_override = SubResource("pale")
+
+[node name="Center" type="Node3D" parent="."]
+
+[node name="white461" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,6.00000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m58")
+material_override = SubResource("white")
+
+[node name="C462" type="CollisionShape3D" parent="Collision"]
+position = Vector3(0.00000,6.00000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+shape = SubResource("s59")
+
+[node name="iron463" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,0.20000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("iron")
+
+[node name="orange464" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,5.00000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="orange465" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,10.52000,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m43")
+material_override = SubResource("orange")
+
+[node name="iron466" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,12.12500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m44")
+material_override = SubResource("iron")
+
+[node name="base467" type="MeshInstance3D" parent="Center"]
+position = Vector3(0.00000,12.37500,0.00000)
+rotation_degrees = Vector3(0.00000,0.00000,0.00000)
+mesh = SubResource("m36")
+material_override = SubResource("base")

@@ -108,6 +108,7 @@ var smokes=[]
 var blind_time=0.0
 var knife_sound:AudioStreamWAV
 var boom_sound:AudioStreamWAV
+var step_sound:AudioStreamWAV
 var owned={}
 var weapon=0
 var spare=0
@@ -247,8 +248,12 @@ func soldier(i):
 	var sound=AudioStreamPlayer3D.new()
 	b.add_child(sound)
 	sound.position.y=1.44
+	var step_a=AudioStreamPlayer3D.new()
+	b.add_child(step_a)
+	step_a.position.y=0.2
+	step_a.max_distance=24.0
 	b.set_meta("idx",i)
-	units.append({"sound":sound,"b":b,"team":team,"hp":100,"cd":0.0,"dead":0.0,"kills":0,"deaths":0,"legs":legs,"weapon":w,"rifle":rifle,"path":[],"plan":0.0,"flash":0.0,"shield":0.0,"target":-1,"scan":0.0})
+	units.append({"sound":sound,"step_a":step_a,"step_cd":0.0,"b":b,"team":team,"hp":100,"cd":0.0,"dead":0.0,"kills":0,"deaths":0,"legs":legs,"weapon":w,"rifle":rifle,"path":[],"plan":0.0,"flash":0.0,"shield":0.0,"target":-1,"scan":0.0})
 
 func spawn(i):
 	var u=units[i]
@@ -345,6 +350,17 @@ func _ready():
 		bn=lerp(bn,randf_range(-1.,1.),.22)
 		bdata.encode_s16(j*2,int((bn*.8+sin(t*110*exp(-t*4))*.4)*29000*exp(-t*5.5)))
 	boom_sound.data=bdata
+	step_sound=AudioStreamWAV.new()
+	step_sound.format=AudioStreamWAV.FORMAT_16_BITS
+	step_sound.mix_rate=22050
+	var sdata=PackedByteArray()
+	sdata.resize(3528)
+	var sn=0.0
+	for j in 1764:
+		var t=j/22050.0
+		sn=lerp(sn,randf_range(-1.,1.),.18)
+		sdata.encode_s16(j*2,int((sn*.55+sin(t*135*exp(-t*18))*.65)*19000*exp(-t*28)))
+	step_sound.data=sdata
 	setup_network()
 	splash()
 
@@ -617,6 +633,13 @@ func bot(i,d):
 			move+=gap.normalized()*(.91-gap.length())*1.6
 	b.velocity=move.limit_length()*4.3+Vector3.DOWN*3
 	b.move_and_slide()
+	u.step_cd-=d
+	if move.length()>.25 and u.step_cd<=0.0:
+		u.step_cd=.44
+		u.step_a.stream=step_sound
+		u.step_a.volume_db=-10
+		u.step_a.pitch_scale=randf_range(.9,1.1)
+		u.step_a.play()
 	for j in 2: u.legs[j].rotation.x=(1-2*j)*sin(elapsed*12)*.58*move.length()
 	u.rifle.get_node("Flash").visible=u.flash>0
 	u.rifle.rotation.x=u.flash*2
@@ -1599,7 +1622,7 @@ func controls():
 	panel(280,72,720,576)
 	label("KONTROLLER",335,111,32,GOLD)
 	var keys=["W A S D  /  Shift","Fare 1  /  Fare 2","R  /  B","1  /  2  /  Tekerlek","Boşluk  /  Ctrl","T  /  U","Tab  /  Esc"]
-	var hints=["Hareket  /  Koş","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Sesli Sohbet  /  Yazılı Sohbet","Skor tablosu  /  Duraklat"]
+	var hints=["Hareket  /  Sessiz Yürü","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Sesli Sohbet  /  Yazılı Sohbet","Skor tablosu  /  Duraklat"]
 	for i in keys.size():
 		label(keys[i],335,187+48*i,18,BLUE)
 		label(hints[i],561,187+48*i,18)
@@ -2497,11 +2520,19 @@ func player(d):
 	collider.shape.height=1.32 if duck else 1.88
 	collider.position.y=collider.shape.height*.5
 	cam.position.y=lerpf(cam.position.y,1.1 if duck else 1.62,.24)
-	var speed=(2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3)+(1.2 if weapon==-1 else 0.0))*(0.28 if trolls.slow else 1.0)
+	var sneak=Input.is_key_pressed(KEY_SHIFT)
+	var speed=(2.2 if duck else (2.7 if sneak else (3.0 if aim else 5.8))+(1.2 if weapon==-1 else 0.0))*(0.28 if trolls.slow else 1.0)
 	var vy=b.velocity.y-20*d
 	if not trolls.freeze and not duck and b.is_on_floor() and Input.is_key_pressed(KEY_SPACE): vy=6.1
 	b.velocity=b.basis*move.normalized()*speed+Vector3.UP*vy
 	b.move_and_slide()
+	u.step_cd-=d
+	if b.is_on_floor() and move.length()>.1 and not sneak and not duck and not trolls.freeze and u.step_cd<=0.0:
+		u.step_cd=.34 if weapon==-1 else .38
+		u.step_a.stream=step_sound
+		u.step_a.volume_db=-13
+		u.step_a.pitch_scale=randf_range(.92,1.08)
+		u.step_a.play()
 	if trolls.spin: b.rotate_y(d*9.0)
 	if reload_time>0:
 		reload_time-=d
@@ -2619,7 +2650,7 @@ func _physics_process(d):
 									if not remote_targets.has(rslot) or ru.b.position.distance_to(tpos)>4.0:
 										ru.b.position=tpos
 										ru.b.rotation.y=try
-									remote_targets[rslot]={"pos":tpos,"ry":try}
+									remote_targets[rslot]={"pos":tpos,"ry":try,"silent":bool(pkt.get("silent",false))}
 									var rdead=float(pkt.get("dead",0.0))
 									ru.dead=rdead
 									ru.hp=int(pkt.get("hp",100))
@@ -2704,6 +2735,13 @@ func _physics_process(d):
 				ru.b.rotation.y=lerp_angle(ru.b.rotation.y,rt.ry,minf(1.0,d*18.0))
 				var spd=clampf(dist*14.0,0.0,1.0)
 				for j in 2: ru.legs[j].rotation.x=(1-2*j)*sin(Time.get_ticks_msec()*.012)*.58*spd
+				ru.step_cd-=d
+				if spd>.25 and not bool(rt.get("silent",false)) and ru.step_cd<=0.0:
+					ru.step_cd=.38
+					ru.step_a.stream=step_sound
+					ru.step_a.volume_db=-8
+					ru.step_a.pitch_scale=randf_range(.9,1.1)
+					ru.step_a.play()
 		if room_start_ms>0:
 			var srv_elapsed=maxf(0.0,(Time.get_unix_time_from_system()*1000.0+server_offset_ms-room_start_ms)/1000.0)
 			warmup=maxf(0.0,10.0-srv_elapsed)
@@ -2714,7 +2752,8 @@ func _physics_process(d):
 			if relay_timer>=0.033:
 				relay_timer=0.0
 				var pb=units[0].b
-				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead}))
+				var is_sil=Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL)
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead,"silent":is_sil}))
 	if mode=="loading":
 		load_timer=maxf(0.0,load_timer-d)
 		var prog=1.0-(load_timer/10.0)

@@ -114,6 +114,18 @@ var hit=0.0
 var hurt=0.0
 var remaining=300.0
 var warmup=0.0
+var load_timer=0.0
+var load_bar:ColorRect
+var load_lbl:Label
+var tip_lbl:Label
+const TIPS=[
+ "Bıçak (3) kuşanıldığında koşu hızın artar; hızlı pozisyon almak için kullan.",
+ "Kask güçlendirmesi kafa vuruşu hasarını azaltır, Çelik Yelek gövde hasarının %45'ini emer.",
+ "Sis bombası (5) ile görüş hatlarını kapatıp güvenli şekilde bölge değiştirebilirsin.",
+ "Şahin DMR ve Ufuk S1 ile sağ tık yaparak uzun menzilli dürbün açabilirsin.",
+ "Tab basılıyken F tuşuna basarak imleci açabilir ve kural ihlali yapan oyuncuları şikayet edebilirsin.",
+ "Silah ve ekipman satın almak (B) için kendi base bölgende olmalısın."
+]
 var splash_progress=0.0
 var splash_bar:ColorRect
 var splash_status:Label
@@ -405,8 +417,32 @@ func start():
 		units[i].kills=0
 		units[i].deaths=0
 		spawn(i)
-	cam.make_current()
-	shop()
+	loading_screen()
+
+func loading_screen():
+	clear("loading")
+	load_timer=10.0
+	$Vista.make_current()
+	$Vista.fov=62
+	gradient_rect(0,0,1280,220,[Color("050b12e8"),Color("050b1200")],[0.0,1.0],true)
+	gradient_rect(0,480,1280,240,[Color("050b1200"),Color("050b12f2")],[0.0,1.0],true)
+	panel(40,38,4,18,GOLD)
+	label("HARİTA YÜKLENİYOR",54,34,15,GOLD)
+	label(MAPS[selected].to_upper(),40,58,54)
+	label(DESCS[selected],42,126,16,"cbd5e1")
+	var tcol=BLUE if my_team==0 else RED
+	panel(42,162,150,28,"081523d8")
+	label("MAVİ TAKIM" if my_team==0 else "KIRMIZI TAKIM",56,166,14,tcol)
+	panel(40,566,1200,92,"071322e4")
+	panel(40,566,4,92,GOLD)
+	label("TAKTİK İPUCU",60,578,13,GOLD)
+	tip_lbl=label(TIPS[0],60,604,17,"e2e8f0")
+	tip_lbl.size.x=1150
+	load_lbl=label("10 sn  •  HARİTA HAZIRLANIYOR...",880,676,15,"cbd5e1")
+	load_lbl.size.x=360
+	load_lbl.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	panel(0,710,1280,10,"0a131ee0")
+	load_bar=panel(0,710,1,10,GOLD)
 
 func ray(b,origin,end):
 	var q=PhysicsRayQueryParameters3D.create(origin,end,3,[b.get_rid()])
@@ -2533,6 +2569,19 @@ func _physics_process(d):
 				relay_timer=0.0
 				var pb=units[0].b
 				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead}))
+	if mode=="loading":
+		load_timer=maxf(0.0,load_timer-d)
+		var prog=1.0-(load_timer/10.0)
+		var ang=prog*TAU*0.75
+		$Vista.position=Vector3(cos(ang)*29.0,15.5,sin(ang)*29.0)
+		$Vista.look_at(Vector3(0,2,0))
+		load_bar.size.x=1280.0*prog
+		load_lbl.text="%d sn  •  HARİTA HAZIRLANIYOR..."%ceili(load_timer)
+		tip_lbl.text=TIPS[int((10.0-load_timer)/3.4)%TIPS.size()]
+		if load_timer<=0.0:
+			cam.make_current()
+			shop()
+		return
 	if mode=="splash":
 		splash_progress=minf(1.0,splash_progress+d*.32)
 		var pct=int(splash_progress*100)

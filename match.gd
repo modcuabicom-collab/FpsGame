@@ -58,7 +58,9 @@ var speaking_timer=0.0
 var trolls={"freeze":false,"disarm":false,"spin":false,"reverse":false,"drunk":false,"slow":false}
 const CH_COLORS=["ffffff","4ade80","38bdf8","f5a623","ff5945"]
 var ch_color=0
-var ch_size=1
+var ch_len=9
+var ch_thick=3
+var ch_gap=7
 var ch_dot=true
 
 func reset_trolls():
@@ -552,7 +554,9 @@ func load_settings():
 	difficulty=clampi(cfg.get_value("settings","level",1),0,2)
 	quality=clampi(cfg.get_value("settings","quality",1),0,2)
 	ch_color=clampi(cfg.get_value("crosshair","color",0),0,4)
-	ch_size=clampi(cfg.get_value("crosshair","size",1),0,2)
+	ch_len=clampi(cfg.get_value("crosshair","len",9),4,20)
+	ch_thick=clampi(cfg.get_value("crosshair","thick",3),1,6)
+	ch_gap=clampi(cfg.get_value("crosshair","gap",7),2,18)
 	ch_dot=bool(cfg.get_value("crosshair","dot",true))
 	accounts.load("user://accounts.cfg")
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
@@ -579,7 +583,9 @@ func apply_settings():
 	cfg.set_value("settings","quality",quality)
 	cfg.set_value("settings","mouse",sensitivity)
 	cfg.set_value("crosshair","color",ch_color)
-	cfg.set_value("crosshair","size",ch_size)
+	cfg.set_value("crosshair","len",ch_len)
+	cfg.set_value("crosshair","thick",ch_thick)
+	cfg.set_value("crosshair","gap",ch_gap)
 	cfg.set_value("crosshair","dot",ch_dot)
 	cfg.set_value("profile","name",player_name)
 	cfg.set_value("profile","weapon",fav_weapon)
@@ -1421,41 +1427,55 @@ func settings():
 	for i in 5:button(items[i],390,182+68*i,500,54,setting.bind(i))
 	button("Kaydet ve dön",390,553,500,55,menu,true)
 
+func make_slider(x,y,w,min_v,max_v,step_v,val):
+	var sl=HSlider.new()
+	sl.position=Vector2(x,y)
+	sl.size=Vector2(w,24)
+	sl.min_value=min_v
+	sl.max_value=max_v
+	sl.step=step_v
+	sl.value=val
+	var track=StyleBoxFlat.new()
+	track.bg_color=Color("15283d")
+	track.set_corner_radius_all(4)
+	track.content_margin_top=4
+	track.content_margin_bottom=4
+	var fill=StyleBoxFlat.new()
+	fill.bg_color=Color(GOLD)
+	fill.set_corner_radius_all(4)
+	sl.add_theme_stylebox_override("slider",track)
+	sl.add_theme_stylebox_override("grabber_area",fill)
+	sl.add_theme_stylebox_override("grabber_area_highlight",fill)
+	$UI.add_child(sl)
+	return sl
+
 func pause_menu():
 	clear("pause")
 	panel(0,0,1280,720,"050c16b8")
-	panel(190,96,900,528,"081523f6")
-	panel(190,96,900,3,GOLD)
-	panel(230,132,3,16,GOLD)
-	label("OYUN MENÜSÜ",242,128,14,GOLD)
-	label("DURAKLATILDI",230,150,36)
+	panel(190,82,900,556,"081523f6")
+	panel(190,82,900,3,GOLD)
+	panel(230,118,3,16,GOLD)
+	label("OYUN MENÜSÜ",242,114,14,GOLD)
+	label("DURAKLATILDI",230,136,36)
 	if not invite_code.is_empty():
-		label("DAVET KODU:  "+invite_code,230,198,15,BLUE)
-	button("Devam et",230,240,310,56,play,true)
-	button("Silah mağazası",230,310,310,56,shop)
-	button("Yeniden başla",230,380,310,56,start)
-	button("Ana menü",230,450,310,56,menu)
-	panel(576,132,1,456,"ffffff22")
-	label("FARE & NİŞANGAH AYARLARI",614,132,15,GOLD)
-	var sens_lv=roundi(sensitivity*2000)
-	label("FARE HASSASİYETİ",614,174,13,"94a3b8")
-	panel(614,200,308,38,"102133")
-	panel(614,234,308.0*clampf((sens_lv-1)/11.0,0.08,1.0),4,GOLD)
-	label("%d  /  12"%sens_lv,742,208,16)
-	button("-",934,200,54,38,func():
-		sensitivity=maxf(.001,sensitivity-.0005)
+		label("DAVET KODU:  "+invite_code,230,184,15,BLUE)
+	button("Devam et",230,226,310,56,play,true)
+	button("Silah mağazası",230,296,310,56,shop)
+	button("Yeniden başla",230,366,310,56,start)
+	button("Ana menü",230,436,310,56,menu)
+	panel(576,118,1,484,"ffffff22")
+	label("FARE & NİŞANGAH AYARLARI",614,118,15,GOLD)
+	var sens_lbl=label("FARE HASSASİYETİ:  %d / 12"%roundi(sensitivity*2000),614,154,13,"94a3b8")
+	var sens_sl=make_slider(614,178,436,1,12,1,roundi(sensitivity*2000))
+	sens_sl.value_changed.connect(func(v):
+		sensitivity=v*.0005
+		sens_lbl.text="FARE HASSASİYETİ:  %d / 12"%int(v)
 		apply_settings()
-		pause_menu()
 	)
-	button("+",996,200,54,38,func():
-		sensitivity=minf(.006,sensitivity+.0005)
-		apply_settings()
-		pause_menu()
-	)
-	label("NİŞANGAH RENGİ",614,262,13,"94a3b8")
+	label("NİŞANGAH RENGİ",614,218,13,"94a3b8")
 	for k in CH_COLORS.size():
 		var cx=614+k*64
-		var cb=button("",cx,288,54,34,func():
+		var cb=button("",cx,242,54,32,func():
 			ch_color=k
 			apply_settings()
 			pause_menu()
@@ -1468,38 +1488,51 @@ func pause_menu():
 				st.border_color=Color("ffffff")
 				st.set_border_width_all(3)
 			cb.add_theme_stylebox_override(st_name,st)
-	label("NİŞANGAH BOYUTU",614,342,13,"94a3b8")
-	var sz_names=["Küçük","Orta","Büyük"]
-	for k in 3:
-		button(sz_names[k],614+k*108,368,98,38,func():
-			ch_size=k
-			apply_settings()
-			pause_menu()
-		,ch_size==k)
-	label("MERKEZ NOKTASI",614,424,13,"94a3b8")
-	button("Açık" if ch_dot else "Kapalı",614,450,150,38,func():
+	var prev=panel(814,486,236,104,"06101a")
+	var pv_draw=Control.new()
+	pv_draw.size=Vector2(236,104)
+	pv_draw.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pv_draw.draw.connect(func():
+		var c=Vector2(118,52)
+		var col=Color(CH_COLORS[ch_color])
+		pv_draw.draw_rect(Rect2(c.x-ch_thick*.5,c.y-ch_gap-ch_len,ch_thick,ch_len),col)
+		pv_draw.draw_rect(Rect2(c.x-ch_thick*.5,c.y+ch_gap,ch_thick,ch_len),col)
+		pv_draw.draw_rect(Rect2(c.x-ch_gap-ch_len,c.y-ch_thick*.5,ch_len,ch_thick),col)
+		pv_draw.draw_rect(Rect2(c.x+ch_gap,c.y-ch_thick*.5,ch_len,ch_thick),col)
+		if ch_dot: pv_draw.draw_rect(Rect2(c.x-1.5,c.y-1.5,3,3),col)
+	)
+	prev.add_child(pv_draw)
+	var len_lbl=label("NİŞANGAH UZUNLUĞU:  %d px"%ch_len,614,292,13,"94a3b8")
+	var len_sl=make_slider(614,314,436,4,20,1,ch_len)
+	len_sl.value_changed.connect(func(v):
+		ch_len=int(v)
+		len_lbl.text="NİŞANGAH UZUNLUĞU:  %d px"%ch_len
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	var th_lbl=label("NİŞANGAH KALINLIĞI:  %d px"%ch_thick,614,352,13,"94a3b8")
+	var th_sl=make_slider(614,374,436,1,6,1,ch_thick)
+	th_sl.value_changed.connect(func(v):
+		ch_thick=int(v)
+		th_lbl.text="NİŞANGAH KALINLIĞI:  %d px"%ch_thick
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	var gap_lbl=label("NİŞANGAH ARALIĞI:  %d px"%ch_gap,614,412,13,"94a3b8")
+	var gap_sl=make_slider(614,434,436,2,18,1,ch_gap)
+	gap_sl.value_changed.connect(func(v):
+		ch_gap=int(v)
+		gap_lbl.text="NİŞANGAH ARALIĞI:  %d px"%ch_gap
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	label("MERKEZ NOKTASI",614,474,13,"94a3b8")
+	button("Açık" if ch_dot else "Kapalı",614,500,150,40,func():
 		ch_dot=not ch_dot
 		apply_settings()
 		pause_menu()
 	,ch_dot)
-	label("ÖNİZLEME",814,424,13,"94a3b8")
-	var prev=panel(814,450,236,96,"06101a")
-	var pv_draw=Control.new()
-	pv_draw.size=Vector2(236,96)
-	pv_draw.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	pv_draw.draw.connect(func():
-		var c=Vector2(118,48)
-		var col=Color(CH_COLORS[ch_color])
-		var ln=[6,9,13][ch_size]
-		var th=[2,3,4][ch_size]
-		var gap=7
-		pv_draw.draw_rect(Rect2(c.x-th*.5,c.y-gap-ln,th,ln),col)
-		pv_draw.draw_rect(Rect2(c.x-th*.5,c.y+gap,th,ln),col)
-		pv_draw.draw_rect(Rect2(c.x-gap-ln,c.y-th*.5,ln,th),col)
-		pv_draw.draw_rect(Rect2(c.x+gap,c.y-th*.5,ln,th),col)
-		if ch_dot: pv_draw.draw_rect(Rect2(c.x-1.5,c.y-1.5,3,3),col)
-	)
-	prev.add_child(pv_draw)
+	label("CANLI ÖNİZLEME",814,464,12,"94a3b8")
 
 func in_base():
 	var base_marker=$Port.get_node(("Blue" if my_team==0 else "Red")+"/Spawn3")
@@ -1649,11 +1682,9 @@ func play():
 	hud.scope.draw.connect(scope_draw)
 	hud.scope.hide()
 	hud.reticle=[]
-	var r_len=[6,9,13][ch_size]
-	var r_th=[2,3,4][ch_size]
 	var r_col=CH_COLORS[ch_color]
 	for dir in [Vector2.UP,Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN]:
-		var p=panel(0,0,r_th if dir.y else r_len,r_len if dir.y else r_th,r_col)
+		var p=panel(0,0,ch_thick if dir.y else ch_len,ch_len if dir.y else ch_thick,r_col)
 		var stroke=panel(0,0,p.size.x+2,p.size.y+2,"06111dee")
 		stroke.z_index=0
 		p.z_index=1
@@ -1791,7 +1822,7 @@ func update_ui():
 	hud.indicator.visible=hurt>-.35
 	hud.indicator.rotation=damage_dir
 	for item in hud.reticle:
-		item[0].position=Vector2(640,360)-item[0].size*.5+item[1]*(8+kick*150+u.b.velocity.length()*.55)
+		item[0].position=Vector2(640,360)-item[0].size*.5+item[1]*(ch_gap+kick*150+u.b.velocity.length()*.55)
 		item[2].position=item[0].position-Vector2.ONE
 	var tab_open=Input.is_key_pressed(KEY_TAB)
 	board.visible=tab_open

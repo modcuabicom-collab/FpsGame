@@ -1738,13 +1738,6 @@ func _physics_process(d):
 			warmup=maxf(0.0,10.0-srv_elapsed)
 			remaining=maxf(0.0,300.0-maxf(0.0,srv_elapsed-10.0))
 			elapsed=300.0-remaining
-		if mode!="play":
-			units[0].cd-=d
-			units[0].flash-=d
-			units[0].shield-=d
-			if units[0].dead>0:
-				units[0].dead-=d
-				if units[0].dead<=0: spawn(0)
 		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			relay_timer+=d
 			if relay_timer>=0.05:
@@ -1762,10 +1755,10 @@ func _physics_process(d):
 	if mode=="menu":
 		$Vista.position=Vector3(-15+sin(Time.get_ticks_msec()*.00025)*7,14,35) if not selected else Vector3(-12+sin(Time.get_ticks_msec()*.00025)*7,15,20)
 		$Vista.look_at(Vector3(4,2,3))
-	if mode!="play": return
+	if not (mode in ["play","pause","shop"]): return
 	if warmup>0:
 		if online_room<0: warmup=maxf(0.0,warmup-d)
-		update_ui()
+		if mode=="play": update_ui()
 		return
 	if online_room<0:
 		remaining=maxf(0,remaining-d)
@@ -1784,11 +1777,15 @@ func _physics_process(d):
 			if u.dead<=0 and (online_room<0 or i==0): spawn(i)
 		elif i and online_room<0:
 			bot(i,d)
-		elif i==0: player(d)
+		elif i==0:
+			if mode=="play": player(d)
+			else:
+				u.b.velocity=Vector3(0,u.b.velocity.y-20*d,0)
+				u.b.move_and_slide()
 		if scores.max()>=LIMIT or remaining<=0:
 			finish()
 			return
-	update_ui()
+	if mode=="play": update_ui()
 
 
 func _notification(what):

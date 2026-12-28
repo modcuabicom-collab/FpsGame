@@ -3,15 +3,17 @@ extends Node3D
 # Model, price, damage, magazine, seconds per shot, spread, reload, pellets, length
 const GUNS = [
  ["Poyraz P9",0,26,15,.24,.012,1.3,1,.23],
- ["Kobra .45",450,42,9,.33,.009,1.5,1,.26],
- ["Martı SMG",850,17,32,.072,.032,1.7,1,.39],
- ["Akrep PDW",1100,21,25,.085,.022,1.6,1,.42],
- ["Toros 12",1400,16,7,.82,.078,2.5,8,.65],
- ["Rüzgâr AR",1750,27,30,.115,.015,2.0,1,.62],
- ["Kuzgun 47",2100,35,30,.145,.019,2.25,1,.67],
- ["Şahin DMR",2450,63,12,.37,.004,2.1,1,.72],
- ["Bora LMG",2900,25,80,.094,.029,3.6,1,.75],
- ["Ufuk S1",3300,105,5,1.25,.001,2.7,1,.82]]
+ ["Kobra .45",350,42,9,.33,.009,1.5,1,.26],
+ ["Martı SMG",500,17,32,.072,.032,1.7,1,.39],
+ ["Akrep PDW",850,21,25,.085,.022,1.6,1,.42],
+ ["Toros 12",1100,16,7,.82,.078,2.5,8,.65],
+ ["Rüzgâr AR",1500,27,30,.115,.015,2.0,1,.62],
+ ["Kuzgun 47",1850,35,30,.145,.019,2.25,1,.67],
+ ["Şahin DMR",2150,63,12,.37,.004,2.1,1,.72],
+ ["Bora LMG",2550,25,80,.094,.029,3.6,1,.75],
+ ["Ufuk S1",2900,105,5,1.25,.001,2.7,1,.82],
+ ["Fırtına M4",1700,29,30,.095,.011,1.85,1,.66],
+ ["Yıldırım MP9",700,19,35,.062,.028,1.5,1,.36]]
 var NAMES=["SEN","Ada","Efe","Bora","Can","Alp","Ece","Ozan","Deniz","Aras"]
 var player_name="SEN"
 var fav_weapon=0
@@ -92,7 +94,17 @@ var mode="menu"
 var cam:Camera3D
 var gun:Node3D
 var scores=[0,0]
-var funds=1800
+var funds=500
+var armor=0
+var helmet=false
+var he_count=0
+var smoke_count=0
+var flash_count=0
+var grenades=[]
+var smokes=[]
+var blind_time=0.0
+var knife_sound:AudioStreamWAV
+var boom_sound:AudioStreamWAV
 var owned={}
 var weapon=0
 var spare=0
@@ -138,8 +150,16 @@ func block(parent,k,p,size):
 func model(parent,w):
 	var root=Node3D.new()
 	parent.add_child(root)
+	if w==-1:
+		block(root,"151d28",Vector3(0,-.02,.04),Vector3(.032,.04,.16))
+		block(root,"b8c6d4",Vector3(0,.01,-.14),Vector3(.014,.034,.22))
+		block(root,GOLD,Vector3(0,.005,-.03),Vector3(.048,.055,.018))
+		var kf=block(root,GOLD,Vector3.ZERO,Vector3(.01,.01,.01))
+		kf.name="Flash"
+		kf.hide()
+		return root
 	var l=GUNS[w][8]
-	var c=["364454","c4b898","354c56","345073","945737","415658","a45a35","647754","8a7944","40636a"][w]
+	var c=["364454","c4b898","354c56","345073","945737","415658","a45a35","647754","8a7944","40636a","2d3d4a","2b475c"][w]
 	block(root,c,Vector3(0,0,-l*.36),Vector3(.074,.093,l*.72))
 	block(root,"192432",Vector3(0,.051,-l*.36),Vector3(.069,.025,l*.71))
 	block(root,"202635",Vector3(0,0,-l*.85),Vector3(.042,.042,l*.32))
@@ -277,7 +297,7 @@ func _ready():
 	routes()
 	for i in 10: soldier(i)
 	for i in 10: spawn(i)
-	for i in 10:
+	for i in GUNS.size():
 		var sound=AudioStreamWAV.new()
 		sound.format=AudioStreamWAV.FORMAT_16_BITS
 		sound.mix_rate=22050
@@ -287,9 +307,29 @@ func _ready():
 		for j in 5512:
 			var t=j/22050.0
 			noise=lerp(noise,randf_range(-1.,1.),.45)
-			data.encode_s16(j*2,int((noise*.78+sin(t*(940-i*42)*exp(-t*3))*.35)*26500*exp(-t*(34-i*2))))
+			data.encode_s16(j*2,int((noise*.78+sin(t*(940-i*34)*exp(-t*3))*.35)*26500*exp(-t*(34-i*1.5))))
 		sound.data=data
 		shots.append(sound)
+	knife_sound=AudioStreamWAV.new()
+	knife_sound.format=AudioStreamWAV.FORMAT_16_BITS
+	knife_sound.mix_rate=22050
+	var kdata=PackedByteArray()
+	kdata.resize(4410)
+	for j in 2205:
+		var t=j/22050.0
+		kdata.encode_s16(j*2,int(randf_range(-1.,1.)*18000*exp(-t*28)))
+	knife_sound.data=kdata
+	boom_sound=AudioStreamWAV.new()
+	boom_sound.format=AudioStreamWAV.FORMAT_16_BITS
+	boom_sound.mix_rate=22050
+	var bdata=PackedByteArray()
+	bdata.resize(18000)
+	var bn=0.0
+	for j in 9000:
+		var t=j/22050.0
+		bn=lerp(bn,randf_range(-1.,1.),.22)
+		bdata.encode_s16(j*2,int((bn*.8+sin(t*110*exp(-t*4))*.4)*29000*exp(-t*5.5)))
+	boom_sound.data=bdata
 	setup_network()
 	splash()
 
@@ -298,10 +338,16 @@ func refill(w):
 
 func equip(w):
 	weapon=w
-	if w: spare=w
+	if w>0: spare=w
 	reload_time=0
 	if is_instance_valid(gun): gun.queue_free()
 	gun=model(cam,w)
+	if w==-1:
+		gun.scale=Vector3.ONE*.24
+		gun.position=Vector3(.18,-.18,-.36)*.24
+		gun.rotation=Vector3(.25,-.35,0)
+		for n in gun.get_children(): n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return
 	gun.scale=Vector3.ONE*.22
 	gun.position=Vector3(.22,-.21,-.42)*.22
 	block(gun,"283446",Vector3(0,-.16,.08),Vector3(.09,.12,.34)).rotation.x=.44
@@ -316,7 +362,19 @@ func equip(w):
 
 func start():
 	scores=[0,0]
-	funds=1800
+	funds=500
+	armor=0
+	helmet=false
+	he_count=0
+	smoke_count=0
+	flash_count=0
+	blind_time=0.0
+	for g in grenades:
+		if is_instance_valid(g.n): g.n.queue_free()
+	grenades.clear()
+	for s in smokes:
+		if is_instance_valid(s.n): s.n.queue_free()
+	smokes.clear()
 	owned={}
 	refill(0)
 	if fav_weapon>0:
@@ -356,6 +414,38 @@ func ray(b,origin,end):
 
 func fire(i,origin,dir,w):
 	var u=units[i]
+	if w==-1:
+		u.cd=.42
+		u.shield=0
+		u.sound.stream=knife_sound
+		u.sound.volume_db=-6
+		u.sound.play()
+		if i==0:
+			kick=.11
+			if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"fire","ox":origin.x,"oy":origin.y,"oz":origin.z,"dx":dir.x,"dy":dir.y,"dz":dir.z,"w":-1}))
+			var kr=ray(u.b,origin,origin+dir*2.7)
+			if not kr.is_empty() and kr.collider.has_meta("idx"):
+				var kj=kr.collider.get_meta("idx")
+				var kv=units[kj]
+				if kv.team!=u.team and kv.shield<=0 and kv.hp>0:
+					var kh=kr.position.y-kv.b.position.y>1.51
+					var kdmg=110 if kh else 65
+					kv.hp-=kdmg
+					hit=.16
+					if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+						for rk in remote_players:
+							if int(remote_players[rk])==kj:
+								ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":kdmg,"hs":kh,"w":-1,"from_name":player_name}))
+								break
+					if kv.hp<=0:
+						kv.hp=0; kv.dead=3.; kv.b.hide(); kv.b.collision_layer=0
+						kv.deaths+=1; u.kills+=1; scores[u.team]+=1
+						history.push_front({"t":elapsed+4.,"killer":NAMES[0],"kt":u.team,"w":-1,"victim":NAMES[kj],"vt":kv.team,"hs":kh})
+						if history.size()>3: history.pop_back()
+						funds+=400; streak+=1; best_streak=maxi(best_streak,streak)
+						if not logged_user.is_empty(): acc_kills+=1; acc_xp+=25
+		return
 	var spec=GUNS[w]
 	u.cd=spec[4] if i==0 else maxf(spec[4],.19)*[1.5,1.,.8][difficulty if i>=5 else 1]
 	u.flash=.055
@@ -396,6 +486,14 @@ func fire(i,origin,dir,w):
 						ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":dmg,"hs":head,"w":w,"from_name":player_name}))
 						break
 		if j==0:
+			if not head and armor>0:
+				var abs_d=mini(armor,roundi(dmg*.45))
+				armor-=abs_d
+				dmg-=abs_d
+				v.hp+=abs_d
+			elif head and helmet:
+				var red_d=roundi(spec[2]*(1.7-1.1)*(1. if not i else .74))
+				v.hp+=red_d
 			hurt=.22
 			var incoming=v.b.basis.inverse()*(u.b.position-v.b.position)
 			damage_dir=atan2(incoming.x,-incoming.z)
@@ -1651,32 +1749,54 @@ func shop():
 	clear("shop")
 	var at_base=in_base()
 	panel(0,0,1280,720,"060e1cbb")
-	panel(122,36,1036,648)
-	label("CEPHANELİK",165,62,37)
-	label("BAKİYE     "+str(funds)+" ₺",878,70,24,GOLD)
+	panel(80,26,1120,668)
+	label("CEPHANELİK",120,44,34)
+	label("BAKİYE     "+str(funds)+" ₺",918,52,24,GOLD)
 	if at_base:
-		label("Satın aldığın silah maç boyunca sende kalır.   •   Eleme +400 ₺   /   Yeniden doğma +200 ₺",165,121,16,BLUE)
+		label("Yelek: %d/100  •  Kask: %s  •  Bomba: %d  •  Sis: %d  •  Flaş: %d"%[armor,"Var" if helmet else "Yok",he_count,smoke_count,flash_count],120,90,15,BLUE)
 	else:
-		label("BASE DIŞINDASIN!  Silah ve mermi almak için kendi base bölgende olmalısın.",165,121,16,RED)
-	for w in 10:
-		var x=165+(w%2)*488
-		var y=169+floori(w/2.)*79
+		label("BASE DIŞINDASIN!  Silah ve ekipman almak için kendi base bölgende olmalısın.",120,90,15,RED)
+	for w in GUNS.size():
+		var x=120+(w%2)*528
+		var y=126+floori(w/2.)*64
 		var a=GUNS[w]
-		panel(x,y,462,70,"1a3042" if w!=weapon else "24536b")
-		label("%02d   %s"%[w+1,a[0]],x+12,y+6,19)
-		label("Hasar %s    •    Şarjör %d    •    %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+12,y+36,14,"b9ceda")
+		panel(x,y,512,56,"1a3042" if w!=weapon else "24536b")
+		label("%02d   %s"%[w+1,a[0]],x+12,y+4,17)
+		label("Hasar %s   •   Şarjör %d   •   %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+12,y+28,13,"b9ceda")
 		var txt=("Seçili" if w==weapon else "Kuşan") if owned.has(w) else str(a[1])+" ₺"
-		var b=button(txt,x+334,y+12,116,46,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
+		var b=button(txt,x+388,y+9,112,38,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
 		b.disabled=not at_base or (not owned.has(w) and funds<a[1])
-	label("1   Tabanca     /     2   İkinci silah",166,607,16)
-	button("Mermi al  •  100 ₺",525,586,225,60,restock).disabled=not at_base or funds<100 or owned[weapon][1]>=GUNS[weapon][3]*4
-	button("OYUNA DÖN   [ B ]",796,586,318,60,play,true)
+	button("Yelek • 350₺",120,526,158,48,buy_gear.bind("armor")).disabled=not at_base or funds<350 or armor>=100
+	button("Kask • 250₺",288,526,158,48,buy_gear.bind("helmet")).disabled=not at_base or funds<250 or helmet
+	button("Bomba • 250₺",456,526,158,48,buy_gear.bind("he")).disabled=not at_base or funds<250 or he_count>=2
+	button("Sis • 200₺",624,526,144,48,buy_gear.bind("smoke")).disabled=not at_base or funds<200 or smoke_count>=2
+	button("Flaş • 200₺",778,526,144,48,buy_gear.bind("flash")).disabled=not at_base or funds<200 or flash_count>=2
+	var cw=maxi(0,weapon)
+	button("Mermi • 100₺",932,526,228,48,restock).disabled=not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4
+	label("1 Tabanca  •  2 Silah  •  3 Bıçak  •  4 Bomba  •  5 Sis  •  6 Flaş",120,602,15,"cbd5e1")
+	button("OYUNA DÖN   [ B ]",842,592,318,56,play,true)
+
+func buy_gear(kind):
+	if not in_base(): return
+	match kind:
+		"armor":
+			if funds>=350 and armor<100: funds-=350; armor=100
+		"helmet":
+			if funds>=250 and not helmet: funds-=250; helmet=true
+		"he":
+			if funds>=250 and he_count<2: funds-=250; he_count+=1
+		"smoke":
+			if funds>=200 and smoke_count<2: funds-=200; smoke_count+=1
+		"flash":
+			if funds>=200 and flash_count<2: funds-=200; flash_count+=1
+	shop()
 
 func restock():
 	if not in_base(): return
-	if funds>=100 and owned[weapon][1]<GUNS[weapon][3]*4:
+	var cw=maxi(0,weapon)
+	if funds>=100 and owned.has(cw) and owned[cw][1]<GUNS[cw][3]*4:
 		funds-=100
-		owned[weapon][1]=GUNS[weapon][3]*4
+		owned[cw][1]=GUNS[cw][3]*4
 		shop()
 
 func buy(w):
@@ -1692,6 +1812,8 @@ func play():
 	clear("play")
 	hud.damage=panel(0,0,1280,720,RED)
 	hud.damage.hide()
+	hud.blind=panel(0,0,1280,720,"ffffff")
+	hud.blind.hide()
 	hud.indicator=panel(637,357,6,6,"00000000")
 	var arrow=panel(0,0,45,5,RED)
 	arrow.reparent(hud.indicator)
@@ -1765,6 +1887,8 @@ func play():
 	panel(30,630,271,63)
 	label("+",42,635,34,BLUE)
 	hud.hp=label("",77,635,34)
+	hud.armor=label("",308,656,15,BLUE)
+	hud.gear=label("",955,584,14,"cbd5e1")
 	hud.bars=[]
 	for i in 10:
 		panel(162+i*12,649,10,23,"304155")
@@ -1893,10 +2017,13 @@ func update_ui():
 	hud.right.text="%02d"%scores[1]
 	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/LIMIT
 	hud.time.text="%02d:%02d"%[int(remaining)/60,int(remaining)%60]
-	hud.name.text=GUNS[weapon][0]+"    /    "+("01" if not weapon else "02")
-	hud.ammo.text="%02d  /  %03d"%owned[weapon]
+	hud.name.text="TAK. BIÇAK    /    03" if weapon==-1 else GUNS[weapon][0]+"    /    "+("01" if not weapon else "02")
+	hud.ammo.text="∞  /  ∞" if weapon==-1 else "%02d  /  %03d"%owned[weapon]
+	hud.armor.text="YELEK %d%s"%[armor,"  •  KASK" if helmet else ""]
+	hud.gear.text="[4] Bomba: %d   [5] Sis: %d   [6] Flaş: %d"%[he_count,smoke_count,flash_count]
 	for i in 20:
-		hud.clip[i].color=Color(("ffffff" if owned[weapon][0]>GUNS[weapon][3]*.2 else RED) if owned[weapon][0]*20>i*GUNS[weapon][3] else "364757")
+		if weapon==-1: hud.clip[i].color=Color("ffffff")
+		else: hud.clip[i].color=Color(("ffffff" if owned[weapon][0]>GUNS[weapon][3]*.2 else RED) if owned[weapon][0]*20>i*GUNS[weapon][3] else "364757")
 	hud.kd.text="E / Ö    %d / %d      SERİ    %d"%[u.kills,u.deaths,streak]
 	hud.msg.text=""
 	hud.countdown_title.visible=warmup>0
@@ -1905,7 +2032,7 @@ func update_ui():
 		hud.countdown.text=str(ceili(warmup))
 	elif u.dead>0: hud.msg.text="%s   •   YENİDEN DOĞUŞ    %.1f"%[last_attacker,u.dead]
 	elif reload_time>0: hud.msg.text="ŞARJÖR DEĞİŞİYOR    %.1f"%reload_time
-	elif owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
+	elif weapon>=0 and owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
 	elif u.shield>0: hud.msg.text="KORUMA    %.1f"%u.shield
 	elif feed_time>1.8 and feed.begins_with(NAMES[0]): hud.msg.text="+400 ₺    /    ELEME"
 	var active_feed=[]
@@ -1925,6 +2052,8 @@ func update_ui():
 			row[4].visible=bool(it.hs)
 		else:
 			row[0].hide()
+	hud.blind.visible=blind_time>0
+	hud.blind.modulate.a=clampf(blind_time*.6,0.0,0.95)
 	hud.hit.visible=hit>0
 	hud.damage.visible=hurt>0
 	hud.damage.modulate.a=maxf(0,hurt)
@@ -2032,6 +2161,10 @@ func _unhandled_input(e):
 					Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 			KEY_1: equip(0)
 			KEY_2: equip(spare)
+			KEY_3: equip(-1)
+			KEY_4: throw_grenade(0)
+			KEY_5: throw_grenade(1)
+			KEY_6: throw_grenade(2)
 			KEY_R: reload_gun()
 	if mode=="play" and not chat_open and e is InputEventMouseMotion and units[0].hp>0:
 		var f=sensitivity*cam.fov/75
@@ -2039,8 +2172,53 @@ func _unhandled_input(e):
 		cam.rotation.x=clampf(cam.rotation.x-e.relative.y*f,-1.48,1.48)
 
 func reload_gun():
-	if reload_time<=0 and owned[weapon][0]<GUNS[weapon][3] and owned[weapon][1]>0:
+	if weapon>=0 and reload_time<=0 and owned[weapon][0]<GUNS[weapon][3] and owned[weapon][1]>0:
 		reload_time=GUNS[weapon][6]
+
+func throw_grenade(gtype):
+	if warmup>0 or units[0].dead>0: return
+	if gtype==0 and he_count<=0: return
+	if gtype==1 and smoke_count<=0: return
+	if gtype==2 and flash_count<=0: return
+	if gtype==0: he_count-=1
+	elif gtype==1: smoke_count-=1
+	else: flash_count-=1
+	var o=cam.global_position-cam.global_basis.z*.6
+	var v=-cam.global_basis.z*16.0+Vector3.UP*4.5
+	spawn_grenade(gtype,o,v,true)
+	if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+		ws_peer.send_text(JSON.stringify({"type":"relay","kind":"throw","gt":gtype,"ox":o.x,"oy":o.y,"oz":o.z,"vx":v.x,"vy":v.y,"vz":v.z}))
+
+func spawn_grenade(gtype,o,v,mine):
+	var m=MeshInstance3D.new()
+	var sp=SphereMesh.new()
+	sp.radius=.13
+	sp.height=.26
+	m.mesh=sp
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=Color("e5533d" if gtype==0 else ("94a3b8" if gtype==1 else "f8fafc"))
+	m.material_override=mat
+	add_child(m)
+	m.position=o
+	grenades.append({"n":m,"type":gtype,"vel":v,"t":1.5 if gtype==0 else (1.1 if gtype==1 else 1.25),"mine":mine})
+
+func spawn_smoke(pos):
+	var root=Node3D.new()
+	add_child(root)
+	root.position=pos
+	var mat=StandardMaterial3D.new()
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color=Color(0.72,0.77,0.82,0.78)
+	for k in 7:
+		var m=MeshInstance3D.new()
+		var sp=SphereMesh.new()
+		sp.radius=randf_range(1.6,2.5)
+		sp.height=sp.radius*2.0
+		m.mesh=sp
+		m.material_override=mat
+		m.position=Vector3(randf_range(-1.8,1.8),randf_range(0.5,2.2),randf_range(-1.8,1.8))
+		root.add_child(m)
+	smokes.append({"n":root,"t":10.0})
 
 func player(d):
 	var u=units[0]
@@ -2056,7 +2234,7 @@ func player(d):
 	collider.shape.height=1.32 if duck else 1.88
 	collider.position.y=collider.shape.height*.5
 	cam.position.y=lerpf(cam.position.y,1.1 if duck else 1.62,.24)
-	var speed=(2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3))*(0.28 if trolls.slow else 1.0)
+	var speed=(2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3)+(1.2 if weapon==-1 else 0.0))*(0.28 if trolls.slow else 1.0)
 	var vy=b.velocity.y-20*d
 	if not trolls.freeze and not duck and b.is_on_floor() and Input.is_key_pressed(KEY_SPACE): vy=6.1
 	b.velocity=b.basis*move.normalized()*speed+Vector3.UP*vy
@@ -2069,7 +2247,8 @@ func player(d):
 			owned[weapon][0]+=count
 			owned[weapon][1]-=count
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and u.cd<=0 and not trolls.freeze and not trolls.disarm:
-		if owned[weapon][0]>0: fire(0,cam.global_position,-cam.global_basis.z,weapon)
+		if weapon==-1: fire(0,cam.global_position,-cam.global_basis.z,-1)
+		elif owned[weapon][0]>0: fire(0,cam.global_position,-cam.global_basis.z,weapon)
 		else: reload_gun()
 	var target_fov=(118.0+sin(elapsed*5.0)*10.0) if trolls.drunk else ((36. if weapon in [7,9] else 54.) if aim else float(zoom))
 	cam.fov=lerpf(cam.fov,target_fov,.22)
@@ -2188,13 +2367,20 @@ func _physics_process(d):
 								"hit":
 									if str(pkt.get("target",""))==my_ws_uid and units[0].hp>0 and units[0].shield<=0.0:
 										var dmg=int(pkt.get("dmg",0))
-										var hw=clampi(int(pkt.get("w",0)),0,GUNS.size()-1)
+										var hw=int(pkt.get("w",0))
+										var wname="Bıçak" if hw==-1 else GUNS[clampi(hw,0,GUNS.size()-1)][0]
 										var aname=str(pkt.get("from_name",NAMES[rslot]))
+										if not bool(pkt.get("hs",false)) and armor>0:
+											var ad=mini(armor,roundi(dmg*.45))
+											armor-=ad
+											dmg-=ad
+										elif bool(pkt.get("hs",false)) and helmet:
+											dmg=roundi(dmg*0.65)
 										units[0].hp-=dmg
 										hurt=.22
 										var inc=units[0].b.basis.inverse()*(ru.b.position-units[0].b.position)
 										damage_dir=atan2(inc.x,-inc.z)
-										last_attacker=aname+"   /   "+GUNS[hw][0]
+										last_attacker=aname+"   /   "+wname
 										if units[0].hp<=0:
 											units[0].hp=0
 											units[0].dead=3.0
@@ -2203,7 +2389,7 @@ func _physics_process(d):
 											units[0].deaths+=1
 											ru.kills+=1
 											scores[ru.team]+=1
-											feed=aname+"   /   "+GUNS[hw][0]+"   /   "+NAMES[0]
+											feed=aname+"   /   "+wname+"   /   "+NAMES[0]
 											feed_time=3.0
 											history.push_front({"t":elapsed+4.0,"killer":aname,"kt":ru.team,"w":hw,"victim":NAMES[0],"vt":units[0].team,"hs":bool(pkt.get("hs",false))})
 											if history.size()>3: history.pop_back()
@@ -2211,7 +2397,9 @@ func _physics_process(d):
 											funds+=200
 											if not logged_user.is_empty(): acc_deaths+=1
 								"fire":
-									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
+									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),int(pkt.get("w",0)))
+								"throw":
+									spawn_grenade(int(pkt.get("gt",0)),Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("vx",0)),float(pkt.get("vy",0)),float(pkt.get("vz",0))),false)
 								"chat":
 									chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":str(pkt.get("name",NAMES[rslot])),"team":int(pkt.get("team",ru.team)),"msg":str(pkt.get("msg",""))})
 									if chat_log.size()>5: chat_log.pop_front()
@@ -2283,8 +2471,59 @@ func _physics_process(d):
 		elapsed=300-remaining
 	hit-=d
 	hurt-=d
+	if blind_time>0: blind_time=maxf(0.0,blind_time-d)
 	kick=maxf(0,kick-d*.88)
 	feed_time-=d
+	for gi in range(grenades.size()-1,-1,-1):
+		var g=grenades[gi]
+		g.t-=d
+		g.vel.y-=18.0*d
+		var np=g.n.position+g.vel*d
+		var gr=ray(units[0].b,g.n.position,np)
+		if not gr.is_empty():
+			g.vel=g.vel.bounce(gr.normal)*.42
+		else:
+			g.n.position=np
+		if g.t<=0.0:
+			var gp=g.n.position
+			g.n.queue_free()
+			grenades.remove_at(gi)
+			if g.type==0:
+				units[0].sound.stream=boom_sound
+				units[0].sound.volume_db=-2
+				units[0].sound.play()
+				if g.mine:
+					for tj in 10:
+						var tv=units[tj]
+						if tv.team==units[0].team or tv.hp<=0 or tv.shield>0: continue
+						var dist=tv.b.position.distance_to(gp)
+						if dist<7.5:
+							var gdmg=roundi(95.0*(1.0-dist/7.5))
+							tv.hp-=gdmg
+							hit=.16
+							if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+								for rk in remote_players:
+									if int(remote_players[rk])==tj:
+										ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":gdmg,"hs":false,"w":0,"from_name":player_name}))
+										break
+							if tv.hp<=0:
+								tv.hp=0; tv.dead=3.; tv.b.hide(); tv.b.collision_layer=0
+								tv.deaths+=1; units[0].kills+=1; scores[units[0].team]+=1
+								funds+=400; streak+=1; best_streak=maxi(best_streak,streak)
+								if not logged_user.is_empty(): acc_kills+=1; acc_xp+=25
+			elif g.type==1:
+				spawn_smoke(gp)
+			elif g.type==2:
+				var dcam=cam.global_position.distance_to(gp)
+				if dcam<15.0:
+					var to_g=(gp-cam.global_position).normalized()
+					if dcam<4.5 or (-cam.global_basis.z).dot(to_g)>0.25:
+						blind_time=2.8
+	for si in range(smokes.size()-1,-1,-1):
+		smokes[si].t-=d
+		if smokes[si].t<=0.0:
+			smokes[si].n.queue_free()
+			smokes.remove_at(si)
 	for i in 10:
 		var u=units[i]
 		u.cd-=d

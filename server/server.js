@@ -59,6 +59,23 @@ const SERVERS = [
 
 // Aktif WebSocket bağlantıları: Map<ws, { user, serverId }>
 const clients = new Map();
+let customRooms = [];
+let nextRoomId = 100;
+
+function makeInviteCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function countInRoom(id) {
+  let count = 0;
+  for (const info of clients.values()) {
+    if (info.serverId === id) count++;
+  }
+  return count;
+}
 
 function sendToUser(usernameKey, payload) {
   const msg = JSON.stringify(payload);
@@ -86,16 +103,48 @@ app.get("/admin", (req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
-// Sunucu Listesi
+// Sunucu Listesi (5 resmi sunucu + oyuncuların açtığı odalar)
 app.get("/api/servers", (req, res) => {
-  const list = SERVERS.map((s) => {
-    let count = 0;
-    for (const info of clients.values()) {
-      if (info.serverId === s.id) count++;
-    }
-    return { ...s, players: `${count} / ${s.maxPlayers}` };
-  });
+  const now = Date.now();
+  // 15 dakikadan uzun süredir boş kalan özel odaları temizle
+  customRooms = customRooms.filter((r) => countInRoom(r.id) > 0 || now - r.createdAt < 15 * 60 * 1000);
+  const all = [...SERVERS, ...customRooms];
+  const list = all.map((s) => ({
+    ...s,
+    players: `${countInRoom(s.id)} / ${s.maxPlayers}`
+  }));
   res.json({ servers: list });
+});
+
+// Özel Oda Aç (Otomatik Online Listesine Eklenir + Davet Kodu Üretir)
+app.post("/api/rooms", (req, res) => {
+  const name = String(req.body.name || "Özel Oda").trim().slice(0, 32) || "Özel Oda";
+  const map = Math.max(0, Math.min(6, Number(req.body.map ?? 0)));
+  const maxPlayers = [4, 6, 8, 10].includes(Number(req.body.maxPlayers)) ? Number(req.body.maxPlayers) : 10;
+  const host = String(req.body.host || "Oyuncu").trim().slice(0, 16);
+  const code = makeInviteCode();
+  const room = {
+    id: nextRoomId++,
+    name: `${name}  [${code}]`,
+    map,
+    maxPlayers,
+    ping: 18,
+    host,
+    code,
+    isCustom: true,
+    createdAt: Date.now()
+  };
+  customRooms.unshift(room);
+  if (customRooms.length > 15) customRooms.pop();
+  res.json({ ok: true, room: { ...room, players: `0 / ${maxPlayers}` } });
+});
+
+// Davet Kodu ile Oda Bul
+app.get("/api/rooms/by-code/:code", (req, res) => {
+  const code = String(req.params.code || "").trim().toUpperCase();
+  const room = customRooms.find((r) => r.code === code);
+  if (!room) return res.status(404).json({ error: "Bu davet koduna ait aktif oda bulunamadı." });
+  res.json({ ok: true, room: { ...room, players: `${countInRoom(room.id)} / ${room.maxPlayers}` } });
 });
 
 // Kayıt Ol

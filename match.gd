@@ -25,7 +25,7 @@ var acc_deaths=0
 var acc_matches=0
 var acc_wins=0
 var acc_xp=0
-var server_url="http://127.0.0.1:3000"
+var server_url="https://fpsgame-fnn2.onrender.com"
 var api_req:HTTPRequest
 var stats_req:HTTPRequest
 var servers_req:HTTPRequest
@@ -37,6 +37,12 @@ var live_servers=SERVERS.duplicate(true)
 var online_room=-1
 var remote_players={}
 var relay_timer=0.0
+var room_req:HTTPRequest
+var room_name=""
+var room_map=0
+var room_max=10
+var invite_code=""
+var join_code=""
 var join_ip="127.0.0.1"
 var online_status=""
 const SERVERS=[
@@ -498,8 +504,8 @@ func load_settings():
 	difficulty=clampi(cfg.get_value("settings","level",1),0,2)
 	quality=clampi(cfg.get_value("settings","quality",1),0,2)
 	accounts.load("user://accounts.cfg")
-	server_url=str(cfg.get_value("online","server_url","http://127.0.0.1:3000")).strip_edges().trim_suffix("/")
-	if server_url.is_empty(): server_url="http://127.0.0.1:3000"
+	server_url=str(cfg.get_value("online","server_url","https://fpsgame-fnn2.onrender.com")).strip_edges().trim_suffix("/")
+	if server_url.is_empty(): server_url="https://fpsgame-fnn2.onrender.com"
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
 		load_account(logged_user)
@@ -564,6 +570,10 @@ func setup_network():
 	servers_req.timeout=4.0
 	add_child(servers_req)
 	servers_req.request_completed.connect(_on_servers_done)
+	room_req=HTTPRequest.new()
+	room_req.timeout=5.0
+	add_child(room_req)
+	room_req.request_completed.connect(_on_room_done)
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
 	add_child(notify_layer)
@@ -586,9 +596,30 @@ func _on_servers_done(result,code,_headers,body):
 	var data=JSON.parse_string(body.get_string_from_utf8())
 	if typeof(data)!=TYPE_DICTIONARY or not data.has("servers"): return
 	var arr=data.get("servers",[])
-	if arr.size()==5:
+	if arr.size()>=1:
 		live_servers=arr
 		if mode=="online": online_menu(false)
+
+func _on_room_done(result,code,_headers,body):
+	if result!=HTTPRequest.RESULT_SUCCESS or code>=400:
+		var err="Oda açılamadı / bulunamadı."
+		var d=JSON.parse_string(body.get_string_from_utf8())
+		if typeof(d)==TYPE_DICTIONARY and d.has("error"): err=str(d.error)
+		online_status=err
+		online_menu(false)
+		return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data)!=TYPE_DICTIONARY or not data.has("room"): return
+	var rm=data.room
+	online_room=int(rm.get("id",0))
+	invite_code=str(rm.get("code",""))
+	remote_players.clear()
+	if not invite_code.is_empty():
+		DisplayServer.clipboard_set(invite_code)
+		show_banner("ODA HAZIR • DAVET KODU: "+invite_code,"Kod panoya kopyalandı! Arkadaşlarınla paylaşabilirsin.")
+	ws_connect(online_room)
+	load_map_only(int(rm.get("map",0)))
+	start()
 
 func sync_stats_remote():
 	if logged_user.is_empty() or not is_instance_valid(stats_req): return
@@ -881,6 +912,7 @@ func finish_splash():
 func menu():
 	if online_room>=0:
 		online_room=-1
+		invite_code=""
 		remote_players.clear()
 		if not logged_user.is_empty(): ws_connect(-1)
 		else: ws_peer.close()
@@ -1103,41 +1135,30 @@ func online_menu(refresh_list=true):
 	label("HARİTA",580,144,13,"94a3b8")
 	label("OYUNCU",755,144,13,"94a3b8")
 	label("PİNG",865,144,13,"94a3b8")
-	for i in live_servers.size():
+	var show_count=mini(5,live_servers.size())
+	for i in show_count:
 		var s=live_servers[i]
 		var y=174+i*66
-		panel(184,y,912,56,"132334")
+		var is_c=bool(s.get("isCustom",false))
+		panel(184,y,912,56,"1a2c40" if is_c else "132334")
 		label("%02d"%(i+1),200,y+16,16,GOLD)
-		label(str(s.name),240,y+15,17)
+		label(str(s.name),240,y+15,17,GOLD if is_c else "ffffff")
 		label(MAPS[int(s.map)],580,y+16,16,"cbd5e1")
 		label(str(s.players),755,y+16,16,BLUE)
 		var ping=maxi(9,int(s.ping)+randi_range(-3,4))
 		label("%d ms"%ping,865,y+16,16,"4ade80" if ping<35 else GOLD)
-		button("Katıl",966,y+7,114,42,join_server.bind(i),i==0)
+		button("Katıl",966,y+7,114,42,join_server.bind(i),i==0 or is_c)
 	panel(184,512,912,1,"ffffff26")
-	var ip_box=LineEdit.new()
-	ip_box.position=Vector2(184,528)
-	ip_box.size=Vector2(220,44)
-	ip_box.text=join_ip
-	ip_box.placeholder_text="IP Adresi (ör. 127.0.0.1)"
-	ip_box.add_theme_font_size_override("font_size",16)
-	ip_box.add_theme_color_override("font_color",Color("ffffff"))
-	var st=StyleBoxFlat.new()
-	st.bg_color=Color("162638")
-	st.border_color=Color("ffffff33")
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(4)
-	st.content_margin_left=12
-	ip_box.add_theme_stylebox_override("normal",st)
-	ip_box.add_theme_stylebox_override("focus",st)
-	ip_box.text_changed.connect(func(t): join_ip=t)
-	$UI.add_child(ip_box)
-	button("IP'ye Katıl",416,528,150,44,connect_ip)
-	button("Oda Kur (7777)",578,528,170,44,host_server)
+	var code_box=styled_input(184,528,220,44,join_code,"Davet Kodu (ör. RHT482)")
+	code_box.max_length=8
+	code_box.add_theme_font_size_override("font_size",15)
+	code_box.text_changed.connect(func(t): join_code=t.strip_edges().to_upper())
+	button("Kod ile Katıl",416,528,150,44,join_by_code)
+	button("Oda Kur",578,528,170,44,create_room_menu,true)
 	button("Yenile",760,528,120,44,online_menu)
-	button("Geri",892,528,204,44,menu,true)
+	button("Geri",892,528,204,44,menu)
 	label("RENDER SUNUCU URL",184,588,12,"94a3b8")
-	var srv_box=styled_input(334,580,550,36,server_url,"https://rihtim-fps-server.onrender.com")
+	var srv_box=styled_input(334,580,550,36,server_url,"https://fpsgame-fnn2.onrender.com")
 	srv_box.max_length=120
 	srv_box.add_theme_font_size_override("font_size",14)
 	srv_box.text_changed.connect(func(t):
@@ -1150,6 +1171,51 @@ func online_menu(refresh_list=true):
 		online_menu()
 	)
 	if not online_status.is_empty(): label(online_status,184,624,15,GOLD)
+
+func create_room_menu():
+	clear("online")
+	if room_name.is_empty(): room_name=(player_name if player_name!="SEN" else "Oyuncu")+"'in Odası"
+	panel(200,56,880,608)
+	label("ODA KUR",244,86,32,GOLD)
+	label("Oluşturduğun oda otomatik olarak Online Sunucular listesine eklenir.",244,128,15,"cbd5e1")
+	label("ODA ADI",244,170,13,BLUE)
+	var nb=styled_input(244,194,792,44,room_name,"Oda adını yaz...")
+	nb.max_length=32
+	nb.text_changed.connect(func(t): room_name=t)
+	label("HARİTA SEÇ",244,258,13,BLUE)
+	for i in 7:
+		var x=244+(i%4)*201
+		var y=284+floori(i/4.)*56
+		button(MAPS[i],x,y,189,46,func():
+			room_map=i
+			create_room_menu()
+		,room_map==i)
+	label("MAKSİMUM OYUNCU",244,412,13,BLUE)
+	var sizes=[4,6,8,10]
+	for k in sizes.size():
+		button("%d Oyuncu"%sizes[k],244+k*201,438,189,46,func():
+			room_max=sizes[k]
+			create_room_menu()
+		,room_max==sizes[k])
+	label("DAVET KODU:  Oda açıldığında otomatik oluşturulur ve panoya kopyalanır.",244,508,14,GOLD)
+	button("Odayı Aç ve Başlat",244,556,520,52,submit_create_room,true)
+	button("Geri",784,556,252,52,online_menu)
+
+func submit_create_room():
+	online_status="Oda oluşturuluyor..."
+	room_req.cancel_request()
+	var body=JSON.stringify({"name":room_name,"map":room_map,"maxPlayers":room_max,"host":player_name})
+	room_req.request(server_url+"/api/rooms",["Content-Type: application/json"],HTTPClient.METHOD_POST,body)
+
+func join_by_code():
+	var c=join_code.strip_edges().to_upper()
+	if c.length()<4:
+		online_status="Geçerli bir davet kodu gir."
+		online_menu(false)
+		return
+	online_status="Davet kodu aranıyor: "+c
+	room_req.cancel_request()
+	room_req.request(server_url+"/api/rooms/by-code/"+c.uri_encode())
 
 func load_map_only(i):
 	if i!=selected:
@@ -1166,10 +1232,11 @@ func load_map_only(i):
 
 func join_server(idx):
 	var s=live_servers[idx]
-	online_room=idx
+	online_room=int(s.get("id",idx))
+	invite_code=str(s.get("code",""))
 	remote_players.clear()
 	online_status="Sunucuya bağlanıldı: "+str(s.name)
-	ws_connect(idx)
+	ws_connect(online_room)
 	load_map_only(int(s.map))
 	start()
 
@@ -1235,6 +1302,8 @@ func pause_menu():
 	clear("pause")
 	panel(423,143,434,436)
 	label("DURAKLATILDI",470,184,34)
+	if not invite_code.is_empty():
+		label("DAVET KODU:  "+invite_code,470,232,16,GOLD)
 	button("Devam et",470,267,340,56,play,true)
 	button("Silah mağazası",470,337,340,56,shop)
 	button("Yeniden başla",470,407,340,56,start)

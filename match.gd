@@ -1194,8 +1194,12 @@ func menu():
 	label("5'e 5   •   30 eleme   •   05:00",36,412,18,"e2e8f0")
 	for i in 7:
 		map_card(i,32+i*175,534,165,96)
-	menu_icon("dot",32,669,14,"38bdf8")
-	label("ÇEVRİMDIŞI   /   BOT MAÇI",52,667,13,"94a3b8")
+	if not logged_user.is_empty():
+		menu_icon("dot",32,669,14,"4ade80")
+		label("ONLINE   /   "+player_name.to_upper(),52,667,13,"4ade80")
+	else:
+		menu_icon("dot",32,669,14,"ff6355")
+		label("ÜYE GİRİŞİ YAPILMADI   /   ÇEVRİMDIŞI",52,667,13,"94a3b8")
 	ghost_button("Rakipler   /   "+["Kolay","Normal","Zor"][difficulty],460,656,200,40,cycle)
 	panel(672,665,1,22,"ffffff33")
 	ghost_button("Kontroller",684,656,136,40,controls)

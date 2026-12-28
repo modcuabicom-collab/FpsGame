@@ -938,7 +938,7 @@ func menu():
 		my_team=0
 		invite_code=""
 		remote_players.clear()
-	remote_targets.clear()
+		remote_targets.clear()
 		if not logged_user.is_empty(): ws_connect(-1)
 		else: ws_peer.close()
 	clear("menu")
@@ -1355,13 +1355,21 @@ func pause_menu():
 	button("Yeniden başla",470,407,340,56,start)
 	button("Ana menü",470,477,340,56,menu)
 
+func in_base():
+	var base_marker=$Port.get_node(("Blue" if my_team==0 else "Red")+"/Spawn3")
+	return units[0].b.position.distance_to(base_marker.position)<=11.0
+
 func shop():
 	clear("shop")
+	var at_base=in_base()
 	panel(0,0,1280,720,"060e1cbb")
 	panel(122,36,1036,648)
 	label("CEPHANELİK",165,62,37)
 	label("BAKİYE     "+str(funds)+" ₺",878,70,24,GOLD)
-	label("Satın aldığın silah maç boyunca sende kalır.   •   Eleme +400 ₺   /   Yeniden doğma +200 ₺",165,121,16,BLUE)
+	if at_base:
+		label("Satın aldığın silah maç boyunca sende kalır.   •   Eleme +400 ₺   /   Yeniden doğma +200 ₺",165,121,16,BLUE)
+	else:
+		label("BASE DIŞINDASIN!  Silah ve mermi almak için kendi base bölgende olmalısın.",165,121,16,RED)
 	for w in 10:
 		var x=165+(w%2)*488
 		var y=169+floori(w/2.)*79
@@ -1370,19 +1378,21 @@ func shop():
 		label("%02d   %s"%[w+1,a[0]],x+12,y+6,19)
 		label("Hasar %s    •    Şarjör %d    •    %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+12,y+36,14,"b9ceda")
 		var txt=("Seçili" if w==weapon else "Kuşan") if owned.has(w) else str(a[1])+" ₺"
-		var b=button(txt,x+334,y+12,116,46,buy.bind(w),not owned.has(w) and funds>=a[1])
-		b.disabled=not owned.has(w) and funds<a[1]
+		var b=button(txt,x+334,y+12,116,46,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
+		b.disabled=not at_base or (not owned.has(w) and funds<a[1])
 	label("1   Tabanca     /     2   İkinci silah",166,607,16)
-	button("Mermi al  •  100 ₺",525,586,225,60,restock).disabled=funds<100 or owned[weapon][1]>=GUNS[weapon][3]*4
+	button("Mermi al  •  100 ₺",525,586,225,60,restock).disabled=not at_base or funds<100 or owned[weapon][1]>=GUNS[weapon][3]*4
 	button("OYUNA DÖN   [ B ]",796,586,318,60,play,true)
 
 func restock():
+	if not in_base(): return
 	if funds>=100 and owned[weapon][1]<GUNS[weapon][3]*4:
 		funds-=100
 		owned[weapon][1]=GUNS[weapon][3]*4
 		shop()
 
 func buy(w):
+	if not in_base(): return
 	if not owned.has(w):
 		if funds<GUNS[w][1]: return
 		funds-=GUNS[w][1]

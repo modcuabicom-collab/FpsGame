@@ -388,7 +388,7 @@ func fire(i,origin,dir,w):
 			scores[u.team]+=1
 			feed=NAMES[i]+"   /   "+spec[0]+"   /   "+NAMES[j]
 			feed_time=3.
-			history.push_front([elapsed+4.,feed+("  •  HS" if head else "")])
+			history.push_front({"t":elapsed+4.,"killer":NAMES[i],"kt":u.team,"w":w,"victim":NAMES[j],"vt":v.team,"hs":head})
 			if history.size()>3: history.pop_back()
 			if j==0:
 				streak=0
@@ -1422,7 +1422,56 @@ func play():
 		hud["progress"+str(i)]=panel(482+i*159,78,1,4,c)
 	hud.time=label("",603,25,25)
 	label("HEDEF   30",604,58,12,"b0c9dc")
-	hud.feed=label("",922,30,16)
+	hud.feed_rows=[]
+	for r in 3:
+		var fbg=panel(860,24+r*34,390,28,"07121ed8")
+		var kl=label("",0,0,15,BLUE)
+		kl.reparent(fbg,false)
+		kl.position=Vector2(10,3)
+		kl.size=Vector2(120,22)
+		kl.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		var gi=Control.new()
+		gi.position=Vector2(140,4)
+		gi.size=Vector2(48,20)
+		gi.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		gi.set_meta("w",0)
+		gi.draw.connect(func():
+			var gw=int(gi.get_meta("w",0))
+			var col=Color("e2e8f0")
+			if gw<=1:
+				gi.draw_rect(Rect2(12,4,20,5),col)
+				gi.draw_rect(Rect2(12,9,6,8),col)
+			elif gw<=3:
+				gi.draw_rect(Rect2(6,5,28,5),col)
+				gi.draw_rect(Rect2(34,6,8,3),col)
+				gi.draw_rect(Rect2(10,10,5,7),col)
+				gi.draw_rect(Rect2(20,10,4,8),col)
+			elif gw==4:
+				gi.draw_rect(Rect2(4,6,34,4),col)
+				gi.draw_rect(Rect2(38,6,6,3),col)
+				gi.draw_rect(Rect2(6,10,7,6),col)
+			elif gw in [7,9]:
+				gi.draw_rect(Rect2(14,2,14,3),Color(GOLD))
+				gi.draw_rect(Rect2(4,6,32,4),col)
+				gi.draw_rect(Rect2(36,7,10,2),col)
+				gi.draw_rect(Rect2(8,10,6,7),col)
+				gi.draw_rect(Rect2(20,10,4,6),col)
+			else:
+				gi.draw_rect(Rect2(5,5,30,5),col)
+				gi.draw_rect(Rect2(35,6,9,3),col)
+				gi.draw_rect(Rect2(8,10,5,7),col)
+				gi.draw_rect(Rect2(20,10,6 if gw==8 else 4,8),col)
+		)
+		fbg.add_child(gi)
+		var vl=label("",0,0,15,RED)
+		vl.reparent(fbg,false)
+		vl.position=Vector2(198,3)
+		vl.size=Vector2(130,22)
+		var hsl=label("HS",0,0,13,GOLD)
+		hsl.reparent(fbg,false)
+		hsl.position=Vector2(348,4)
+		fbg.hide()
+		hud.feed_rows.append([fbg,kl,gi,vl,hsl])
 	panel(30,593,271,32,"071322cb")
 	hud.cash=label("",43,598,16,GOLD)
 	panel(30,630,271,63)
@@ -1549,9 +1598,23 @@ func update_ui():
 	elif owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
 	elif u.shield>0: hud.msg.text="KORUMA    %.1f"%u.shield
 	elif feed_time>1.8 and feed.begins_with(NAMES[0]): hud.msg.text="+400 ₺    /    ELEME"
-	hud.feed.text=""
+	var active_feed=[]
 	for item in history:
-		if item[0]>elapsed: hud.feed.text+=item[1]+"\n"
+		if item.t>elapsed: active_feed.append(item)
+	for r in 3:
+		var row=hud.feed_rows[r]
+		if r<active_feed.size():
+			var it=active_feed[r]
+			row[0].show()
+			row[1].text=str(it.killer)
+			row[1].add_theme_color_override("font_color",Color(BLUE if int(it.kt)==0 else RED))
+			row[2].set_meta("w",int(it.w))
+			row[2].queue_redraw()
+			row[3].text=str(it.victim)
+			row[3].add_theme_color_override("font_color",Color(BLUE if int(it.vt)==0 else RED))
+			row[4].visible=bool(it.hs)
+		else:
+			row[0].hide()
 	hud.hit.visible=hit>0
 	hud.damage.visible=hurt>0
 	hud.damage.modulate.a=maxf(0,hurt)
@@ -1744,7 +1807,7 @@ func _physics_process(d):
 											scores[ru.team]+=1
 											feed=aname+"   /   "+GUNS[hw][0]+"   /   "+NAMES[0]
 											feed_time=3.0
-											history.push_front([elapsed+4.0,feed+("  •  HS" if bool(pkt.get("hs",false)) else "")])
+											history.push_front({"t":elapsed+4.0,"killer":aname,"kt":ru.team,"w":hw,"victim":NAMES[0],"vt":units[0].team,"hs":bool(pkt.get("hs",false))})
 											if history.size()>3: history.pop_back()
 											streak=0
 											funds+=200

@@ -45,6 +45,7 @@ var room_max=10
 var invite_code=""
 var join_code=""
 var my_team=0
+var my_ws_uid=""
 var room_max_players=10
 var room_start_ms=0.0
 var server_offset_ms=0.0
@@ -361,8 +362,15 @@ func fire(i,origin,dir,w):
 		var v=units[j]
 		if v.team==u.team or v.shield>0 or v.hp<=0: continue
 		var head=result.position.y-v.b.position.y>1.51
-		v.hp-=roundi(spec[2]*(1.7 if head else 1.)*(1. if not i else .74))
-		if i==0: hit=.16
+		var dmg=roundi(spec[2]*(1.7 if head else 1.)*(1. if not i else .74))
+		v.hp-=dmg
+		if i==0:
+			hit=.16
+			if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+				for rk in remote_players:
+					if int(remote_players[rk])==j:
+						ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":dmg,"hs":head,"w":w,"from_name":player_name}))
+						break
 		if j==0:
 			hurt=.22
 			var incoming=v.b.basis.inverse()*(u.b.position-v.b.position)
@@ -600,6 +608,7 @@ func setup_network():
 func ws_connect(server_id=-1):
 	var uid=logged_user if not logged_user.is_empty() else ("misafir_%d"%(randi()%9000+1000) if server_id>=0 else "")
 	if uid.is_empty(): return
+	my_ws_uid=uid
 	ws_peer.close()
 	var ws_url=server_url.replace("https://","wss://").replace("http://","ws://")
 	ws_peer.connect_to_url("%s/?user=%s&server=%d"%[ws_url,uid.uri_encode(),server_id])
@@ -1686,10 +1695,39 @@ func _physics_process(d):
 									ru.team=clampi(int(pkt.get("team",1)),0,1)
 									ru.b.position=ru.b.position.lerp(Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0))),.45)
 									ru.b.rotation.y=float(pkt.get("ry",0))
+									var rdead=float(pkt.get("dead",0.0))
 									ru.hp=int(pkt.get("hp",100))
-									if ru.hp>0 and not ru.b.visible:
+									if rdead>0.0 or ru.hp<=0:
+										ru.b.hide()
+										ru.b.collision_layer=0
+									elif ru.dead<=0.0:
 										ru.b.show()
 										ru.b.collision_layer=2
+								"hit":
+									if str(pkt.get("target",""))==my_ws_uid and units[0].hp>0 and units[0].shield<=0.0:
+										var dmg=int(pkt.get("dmg",0))
+										var hw=clampi(int(pkt.get("w",0)),0,GUNS.size()-1)
+										var aname=str(pkt.get("from_name",NAMES[rslot]))
+										units[0].hp-=dmg
+										hurt=.22
+										var inc=units[0].b.basis.inverse()*(ru.b.position-units[0].b.position)
+										damage_dir=atan2(inc.x,-inc.z)
+										last_attacker=aname+"   /   "+GUNS[hw][0]
+										if units[0].hp<=0:
+											units[0].hp=0
+											units[0].dead=3.0
+											units[0].b.hide()
+											units[0].b.collision_layer=0
+											units[0].deaths+=1
+											ru.kills+=1
+											scores[ru.team]+=1
+											feed=aname+"   /   "+GUNS[hw][0]+"   /   "+NAMES[0]
+											feed_time=3.0
+											history.push_front([elapsed+4.0,feed+("  •  HS" if bool(pkt.get("hs",false)) else "")])
+											if history.size()>3: history.pop_back()
+											streak=0
+											funds+=200
+											if not logged_user.is_empty(): acc_deaths+=1
 								"fire":
 									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
 	if online_room>=0 and mode in ["play","pause","shop"]:
@@ -1703,7 +1741,7 @@ func _physics_process(d):
 			if relay_timer>=0.05:
 				relay_timer=0.0
 				var pb=units[0].b
-				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp}))
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead}))
 	if mode=="splash":
 		splash_progress=minf(1.0,splash_progress+d*.32)
 		var pct=int(splash_progress*100)

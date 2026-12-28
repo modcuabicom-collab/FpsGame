@@ -45,6 +45,8 @@ var report_req:HTTPRequest
 var room_name=""
 var room_map=0
 var room_max=10
+var room_kills=30
+var room_mins=5
 var invite_code=""
 var join_code=""
 var chat_open=false
@@ -87,7 +89,8 @@ const BLUE="46c9ff"
 const RED="ff6355"
 const GOLD="ffbd45"
 const DARK="091727ed"
-const LIMIT=30
+var match_limit=30
+var match_duration=300.0
 var units=[]
 var grid=AStarGrid2D.new()
 var mode="menu"
@@ -400,7 +403,7 @@ func start():
 	elapsed=0
 	best_streak=0
 	streak=0
-	remaining=300
+	remaining=match_duration
 	warmup=10.0
 	kick=0
 	cam.fov=75
@@ -411,6 +414,9 @@ func start():
 		my_team=0
 		room_max_players=10
 		room_start_ms=0.0
+		match_limit=30
+		match_duration=300.0
+		remaining=300.0
 	units[0].team=my_team
 	for i in range(1,10): units[i].team=int(i>=5)
 	for i in 10:
@@ -557,7 +563,7 @@ func fire(i,origin,dir,w):
 					acc_kills+=1
 					acc_xp+=25
 			if j==0: funds+=200
-			if scores[u.team]>=LIMIT: break
+			if scores[u.team]>=match_limit: break
 
 func bot(i,d):
 	var u=units[i]
@@ -1413,40 +1419,87 @@ func create_room_menu():
 		return
 	clear("online")
 	if room_name.is_empty(): room_name=(player_name if player_name!="SEN" else "Oyuncu")+"'in Odası"
-	panel(200,56,880,608)
-	label("ODA KUR",244,86,32,GOLD)
-	label("Oluşturduğun oda otomatik olarak Online Sunucular listesine eklenir.",244,128,15,"cbd5e1")
-	label("ODA ADI",244,170,13,BLUE)
-	var nb=styled_input(244,194,792,44,room_name,"Oda adını yaz...")
+	panel(0,0,1280,720,"050c16b8")
+	panel(140,56,1000,608,"081523f6")
+	panel(140,56,1000,3,GOLD)
+	panel(180,88,3,16,GOLD)
+	label("ÖZEL ODA OLUŞTUR",192,84,13,GOLD)
+	label("ODA KUR",180,104,34)
+	label("ODA ADI",180,158,12,"94a3b8")
+	var nb=styled_input(180,180,440,42,room_name,"Oda adını yaz...")
 	nb.max_length=32
 	nb.text_changed.connect(func(t): room_name=t)
-	label("HARİTA SEÇ",244,258,13,BLUE)
+	label("HARİTA SEÇ",180,238,12,"94a3b8")
 	for i in 7:
-		var x=244+(i%4)*201
-		var y=284+floori(i/4.)*56
-		button(MAPS[i],x,y,189,46,func():
+		var mx=180+(i%3)*150
+		var my=262+floori(i/3.)*98
+		var active=i==room_map
+		var mb=button("",mx,my,140,86,func():
 			room_map=i
 			create_room_menu()
-		,room_map==i)
-	label("MAKSİMUM OYUNCU",244,404,13,BLUE)
+		)
+		mb.clip_contents=true
+		var tex=load_map_thumb(i)
+		if tex:
+			var tr=TextureRect.new()
+			tr.texture=tex
+			tr.size=Vector2(140,86)
+			tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			mb.add_child(tr)
+		var ov=panel(0,56,140,30,"050b12d8")
+		ov.reparent(mb,false)
+		var ml=label(MAPS[i],0,0,13,"ffffff")
+		ml.reparent(mb,false)
+		ml.position=Vector2(8,61)
+		var fr=Control.new()
+		fr.size=Vector2(140,86)
+		fr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		fr.draw.connect(func():
+			fr.draw_rect(Rect2(Vector2.ZERO,Vector2(140,86)),Color("f5a623" if active else "ffffff40"),false,2.5 if active else 1.0)
+		)
+		mb.add_child(fr)
+		if active: menu_icon("check",116,6,16,"f5a623",mb)
+	panel(646,96,1,468,"ffffff22")
+	label("MAKSİMUM OYUNCU",676,104,12,"94a3b8")
 	var sizes=[2,4,6,8,10]
 	for k in sizes.size():
-		var lbl="1v1 (2)" if sizes[k]==2 else "%d Oyuncu"%sizes[k]
-		button(lbl,244+k*160,428,150,42,func():
+		var lbl="1v1" if sizes[k]==2 else "%d"%sizes[k]
+		button(lbl,676+k*86,128,78,40,func():
 			room_max=sizes[k]
 			create_room_menu()
 		,room_max==sizes[k])
-	label("TAKIM SEÇ",244,484,13,BLUE)
-	button("MAVİ TAKIM",244,508,388,42,func():
+	label("HEDEF ELEME (RAUND)",676,188,12,"94a3b8")
+	var kills_opts=[10,20,30,50]
+	for k in kills_opts.size():
+		button("%d Eleme"%kills_opts[k],676+k*108,212,100,40,func():
+			room_kills=kills_opts[k]
+			create_room_menu()
+		,room_kills==kills_opts[k])
+	label("MAÇ SÜRESİ",676,272,12,"94a3b8")
+	var min_opts=[3,5,10,15]
+	for k in min_opts.size():
+		button("%d Dakika"%min_opts[k],676+k*108,296,100,40,func():
+			room_mins=min_opts[k]
+			create_room_menu()
+		,room_mins==min_opts[k])
+	label("TAKIM SEÇ",676,356,12,"94a3b8")
+	button("MAVİ TAKIM",676,380,206,46,func():
 		my_team=0
 		create_room_menu()
 	,my_team==0)
-	button("KIRMIZI TAKIM",648,508,388,42,func():
+	button("KIRMIZI TAKIM",894,380,206,46,func():
 		my_team=1
 		create_room_menu()
 	,my_team==1)
-	button("Odayı Aç ve Başlat",244,568,520,52,submit_create_room,true)
-	button("Geri",784,568,252,52,online_menu)
+	panel(676,450,424,104,"0b1929")
+	panel(676,450,4,104,GOLD)
+	label("ODA ÖZETİ",694,462,12,GOLD)
+	label("%s  •  %s"%[MAPS[room_map],"1v1 Düello" if room_max==2 else "%d Kişilik"%room_max],694,484,16)
+	label("Hedef: %d Eleme   •   Süre: %d Dakika"%[room_kills,room_mins],694,514,14,"cbd5e1")
+	button("Odayı Aç ve Başlat",676,574,280,52,submit_create_room,true)
+	button("Geri",968,574,132,52,online_menu)
 
 func choose_team_menu(rm):
 	pending_room=rm
@@ -1464,6 +1517,9 @@ func enter_room_with_team(team_idx):
 	var rm=pending_room
 	online_room=int(rm.get("id",0))
 	room_max_players=int(rm.get("maxPlayers",10))
+	match_limit=int(rm.get("targetKills",30))
+	match_duration=float(rm.get("durationSec",300))
+	remaining=match_duration
 	room_start_ms=0.0
 	invite_code=str(rm.get("code",""))
 	remote_players.clear()
@@ -1478,7 +1534,7 @@ func enter_room_with_team(team_idx):
 func submit_create_room():
 	online_status="Oda oluşturuluyor..."
 	room_req.cancel_request()
-	var body=JSON.stringify({"name":room_name,"map":room_map,"maxPlayers":room_max,"host":player_name})
+	var body=JSON.stringify({"name":room_name,"map":room_map,"maxPlayers":room_max,"targetKills":room_kills,"durationMin":room_mins,"host":player_name})
 	room_req.request(server_url+"/api/rooms",["Content-Type: application/json"],HTTPClient.METHOD_POST,body)
 
 func join_by_code():
@@ -1956,7 +2012,7 @@ func play():
 		hud["left" if not i else "right"]=l
 		hud["progress"+str(i)]=panel(482+i*159,78,1,4,c)
 	hud.time=label("",603,25,25)
-	label("HEDEF   30",604,58,12,"b0c9dc")
+	label("HEDEF   %d"%match_limit,604,58,12,"b0c9dc")
 	hud.feed_rows=[]
 	for r in 3:
 		var fbg=panel(860,24+r*34,390,28,"07121ed8")
@@ -2142,7 +2198,7 @@ func update_ui():
 	hud.cash.text="%d ₺       [ B ]   CEPHANELİK"%funds
 	hud.left.text="%02d"%scores[0]
 	hud.right.text="%02d"%scores[1]
-	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/LIMIT
+	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/float(match_limit)
 	hud.time.text="%02d:%02d"%[int(remaining)/60,int(remaining)%60]
 	hud.name.text="TAK. BIÇAK    /    03" if weapon==-1 else GUNS[weapon][0]+"    /    "+("01" if not weapon else "02")
 	hud.ammo.text="∞  /  ∞" if weapon==-1 else "%02d  /  %03d"%owned[weapon]
@@ -2530,6 +2586,8 @@ func _physics_process(d):
 						server_offset_ms=float(pkt.get("now",0))-Time.get_unix_time_from_system()*1000.0
 						room_start_ms=float(pkt.get("roundStartAt",0))
 						room_max_players=int(pkt.get("maxPlayers",10))
+						match_limit=int(pkt.get("targetKills",30))
+						match_duration=float(pkt.get("durationSec",300))
 						if online_room>=0:
 							for k in range(1,10):
 								if not (k in remote_players.values()):
@@ -2645,8 +2703,8 @@ func _physics_process(d):
 		if room_start_ms>0:
 			var srv_elapsed=maxf(0.0,(Time.get_unix_time_from_system()*1000.0+server_offset_ms-room_start_ms)/1000.0)
 			warmup=maxf(0.0,10.0-srv_elapsed)
-			remaining=maxf(0.0,300.0-maxf(0.0,srv_elapsed-10.0))
-			elapsed=300.0-remaining
+			remaining=maxf(0.0,match_duration-maxf(0.0,srv_elapsed-10.0))
+			elapsed=match_duration-remaining
 		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			relay_timer+=d
 			if relay_timer>=0.033:
@@ -2684,7 +2742,7 @@ func _physics_process(d):
 		return
 	if online_room<0:
 		remaining=maxf(0,remaining-d)
-		elapsed=300-remaining
+		elapsed=match_duration-remaining
 	hit-=d
 	hurt-=d
 	if blind_time>0: blind_time=maxf(0.0,blind_time-d)
@@ -2757,7 +2815,7 @@ func _physics_process(d):
 			else:
 				u.b.velocity=Vector3(0,u.b.velocity.y-20*d,0)
 				u.b.move_and_slide()
-		if scores.max()>=LIMIT or remaining<=0:
+		if scores.max()>=match_limit or remaining<=0:
 			finish()
 			return
 	if mode=="play": update_ui()

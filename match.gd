@@ -1693,14 +1693,16 @@ func _physics_process(d):
 								"state":
 									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
 									ru.team=clampi(int(pkt.get("team",1)),0,1)
-									ru.b.position=ru.b.position.lerp(Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0))),.45)
+									var tpos=Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0)))
+									ru.b.position=tpos if ru.b.position.distance_to(tpos)>4.0 else ru.b.position.lerp(tpos,.45)
 									ru.b.rotation.y=float(pkt.get("ry",0))
 									var rdead=float(pkt.get("dead",0.0))
+									ru.dead=rdead
 									ru.hp=int(pkt.get("hp",100))
 									if rdead>0.0 or ru.hp<=0:
 										ru.b.hide()
 										ru.b.collision_layer=0
-									elif ru.dead<=0.0:
+									else:
 										ru.b.show()
 										ru.b.collision_layer=2
 								"hit":
@@ -1736,6 +1738,13 @@ func _physics_process(d):
 			warmup=maxf(0.0,10.0-srv_elapsed)
 			remaining=maxf(0.0,300.0-maxf(0.0,srv_elapsed-10.0))
 			elapsed=300.0-remaining
+		if mode!="play":
+			units[0].cd-=d
+			units[0].flash-=d
+			units[0].shield-=d
+			if units[0].dead>0:
+				units[0].dead-=d
+				if units[0].dead<=0: spawn(0)
 		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			relay_timer+=d
 			if relay_timer>=0.05:
@@ -1772,10 +1781,10 @@ func _physics_process(d):
 		u.shield-=d
 		if u.dead>0:
 			u.dead-=d
-			if u.dead<=0: spawn(i)
+			if u.dead<=0 and (online_room<0 or i==0): spawn(i)
 		elif i and online_room<0:
 			bot(i,d)
-		else: player(d)
+		elif i==0: player(d)
 		if scores.max()>=LIMIT or remaining<=0:
 			finish()
 			return

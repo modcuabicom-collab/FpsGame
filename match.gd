@@ -2016,16 +2016,6 @@ func buy(w):
 	equip(w)
 	shop()
 
-func draw_skull(c:Control,sz:float,col:Color):
-	var dk=Color("08101a")
-	c.draw_circle(Vector2(sz*.5,sz*.42),sz*.34,col)
-	c.draw_rect(Rect2(sz*.3,sz*.6,sz*.4,sz*.26),col)
-	c.draw_circle(Vector2(sz*.36,sz*.42),sz*.09,dk)
-	c.draw_circle(Vector2(sz*.64,sz*.42),sz*.09,dk)
-	c.draw_polygon(PackedVector2Array([Vector2(sz*.5,sz*.5),Vector2(sz*.44,sz*.6),Vector2(sz*.56,sz*.6)]),dk)
-	for t in 3:
-		c.draw_rect(Rect2(sz*(.35+t*.12),sz*.72,sz*.07,sz*.14),dk)
-
 func play():
 	clear("play")
 	hud.damage=panel(0,0,1280,720,RED)
@@ -2095,12 +2085,9 @@ func play():
 		vl.reparent(fbg,false)
 		vl.position=Vector2(198,3)
 		vl.size=Vector2(130,22)
-		var hsl=Control.new()
-		hsl.position=Vector2(350,4)
-		hsl.size=Vector2(20,20)
-		hsl.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		hsl.draw.connect(draw_skull.bind(hsl,20.0,Color(GOLD)))
-		fbg.add_child(hsl)
+		var hsl=label("HS",0,0,13,GOLD)
+		hsl.reparent(fbg,false)
+		hsl.position=Vector2(348,4)
 		fbg.hide()
 		hud.feed_rows.append([fbg,kl,gi,vl,hsl])
 	panel(30,593,271,32,"071322cb")

@@ -55,6 +55,12 @@ var mic_capture:AudioEffectCapture
 var voice_players={}
 var speaking_name=""
 var speaking_timer=0.0
+var trolls={"freeze":false,"disarm":false,"spin":false,"reverse":false,"drunk":false,"slow":false}
+
+func reset_trolls():
+	for k in trolls: trolls[k]=false
+	if is_instance_valid(cam): cam.rotation.z=0.0
+	if is_instance_valid(gun): gun.show()
 var my_team=0
 var my_ws_uid=""
 var room_max_players=10
@@ -1001,6 +1007,7 @@ func menu():
 		remote_targets.clear()
 		if not logged_user.is_empty(): ws_connect(-1)
 		else: ws_peer.close()
+	reset_trolls()
 	clear("menu")
 	$Vista.make_current()
 	$Vista.fov=61
@@ -1816,7 +1823,9 @@ func player(d):
 	var u=units[0]
 	var b=u.b
 	var move=Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-	var aim=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	if trolls.reverse: move=-move
+	if trolls.freeze: move=Vector3.ZERO
+	var aim=Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not trolls.disarm and not trolls.freeze
 	var duck=Input.is_key_pressed(KEY_CTRL)
 	var collider=b.get_child(0)
 	if not duck and collider.shape.height<1.8:
@@ -1824,23 +1833,26 @@ func player(d):
 	collider.shape.height=1.32 if duck else 1.88
 	collider.position.y=collider.shape.height*.5
 	cam.position.y=lerpf(cam.position.y,1.1 if duck else 1.62,.24)
-	var speed=2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3)
+	var speed=(2.2 if duck else 3. if aim else (7.4 if Input.is_key_pressed(KEY_SHIFT) else 5.3))*(0.28 if trolls.slow else 1.0)
 	var vy=b.velocity.y-20*d
-	if not duck and b.is_on_floor() and Input.is_key_pressed(KEY_SPACE): vy=6.1
+	if not trolls.freeze and not duck and b.is_on_floor() and Input.is_key_pressed(KEY_SPACE): vy=6.1
 	b.velocity=b.basis*move.normalized()*speed+Vector3.UP*vy
 	b.move_and_slide()
+	if trolls.spin: b.rotate_y(d*9.0)
 	if reload_time>0:
 		reload_time-=d
 		if reload_time<=0:
 			var count=mini(GUNS[weapon][3]-owned[weapon][0],owned[weapon][1])
 			owned[weapon][0]+=count
 			owned[weapon][1]-=count
-	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and u.cd<=0:
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and u.cd<=0 and not trolls.freeze and not trolls.disarm:
 		if owned[weapon][0]>0: fire(0,cam.global_position,-cam.global_basis.z,weapon)
 		else: reload_gun()
-	cam.fov=lerpf(cam.fov,(36. if weapon in [7,9] else 54.) if aim else float(zoom),.22)
+	var target_fov=(118.0+sin(elapsed*5.0)*10.0) if trolls.drunk else ((36. if weapon in [7,9] else 54.) if aim else float(zoom))
+	cam.fov=lerpf(cam.fov,target_fov,.22)
+	cam.rotation.z=sin(elapsed*3.5)*.22 if trolls.drunk else 0.0
 	hud.scope.visible=aim and weapon in [7,9] and reload_time<=0
-	gun.visible=not hud.scope.visible
+	gun.visible=not hud.scope.visible and not trolls.disarm
 	var sway=sin(elapsed*13)*.009*move.length()
 	var offset=Vector3(.0,-.11,-.52) if aim else Vector3(.22,-.213+sway,-.42)
 	gun.position=gun.position.lerp((offset+Vector3.BACK*kick)*.22,.38)
@@ -1861,6 +1873,48 @@ func _physics_process(d):
 				match pkt.get("type",""):
 					"notification": show_banner(str(pkt.get("title","BİLDİRİM")),str(pkt.get("message","")))
 					"banned": force_ban(pkt.get("reason","Kural ihlali"))
+					"troll":
+						var act=str(pkt.get("action",""))
+						match act:
+							"freeze":
+								trolls.freeze=true
+								show_banner("DONDURULDUN","Admin tarafından olduğun yerde donduruldun!",true)
+							"launch":
+								units[0].b.velocity.y=28.0
+								show_banner("HAVAYA UÇURULDUN","İyi uçuşlar!")
+							"kill":
+								units[0].hp=0
+								units[0].dead=3.0
+								units[0].b.hide()
+								units[0].b.collision_layer=0
+								units[0].deaths+=1
+								show_banner("ÖLDÜRÜLDÜN","Admin tarafından elendin!",true)
+							"disarm":
+								trolls.disarm=true
+								if is_instance_valid(gun): gun.hide()
+								show_banner("SİLAHSIZ KALDIN","Admin silahını elinden aldı!",true)
+							"spin":
+								trolls.spin=true
+								show_banner("FIRILDAK MODU","Başın biraz dönebilir!")
+							"reverse":
+								trolls.reverse=true
+								show_banner("TERS KONTROLLER","W/A/S/D tersine döndü!")
+							"giant_fov":
+								trolls.drunk=true
+								show_banner("SARHOŞ KAMERA","Görüş açın bozuldu!")
+							"slowmo":
+								trolls.slow=true
+								show_banner("KAPLUMBAĞA MODU","Hareket hızın düşürüldü!")
+							"reset_kd":
+								acc_kills=0
+								acc_deaths=0
+								units[0].kills=0
+								units[0].deaths=0
+								save_account()
+								show_banner("K/D SIFIRLANDI","Admin K/D istatistiklerini sıfırladı.",true)
+							"stop":
+								reset_trolls()
+								show_banner("ŞAKA DURDURULDU","Kontrollerin normale döndü.")
 					"room_event":
 						var ev_name=str(pkt.get("name","Oyuncu"))
 						var ev_user=str(pkt.get("user",""))

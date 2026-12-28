@@ -44,6 +44,25 @@
   </div>
 
   <div class="card">
+    <h3 style="margin-top:0;color:#f5a623;">Trol / Şaka Kontrolü</h3>
+    <div class="row" style="margin-bottom:10px;">
+      <input id="trollTarget" placeholder="Hedef kullanıcı adı (veya all = Herkes)" value="all" style="width:280px;">
+      <button class="green" onclick="sendTroll('stop')">Şakayı Durdur (Hepsini Kapat)</button>
+    </div>
+    <div class="row">
+      <button onclick="sendTroll('freeze')">Dondur</button>
+      <button onclick="sendTroll('launch')">Havaya Uçur</button>
+      <button class="red" onclick="sendTroll('kill')">Öldür</button>
+      <button onclick="sendTroll('disarm')">Elinden Silah Al</button>
+      <button onclick="sendTroll('spin')">Fırıldak (Döndür)</button>
+      <button onclick="sendTroll('reverse')">Ters Kontroller</button>
+      <button onclick="sendTroll('giant_fov')">Sarhoş Kamera</button>
+      <button onclick="sendTroll('slowmo')">Yavaşlat</button>
+      <button class="red" onclick="sendTroll('reset_kd')">K/D Sıfırla</button>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="row" style="justify-content:space-between;">
       <h3 style="margin:0;color:#f5a623;">Gelen Şikayetler (Raporlar)</h3>
       <button class="red" onclick="clearReports()">Tümünü Temizle</button>
@@ -97,6 +116,7 @@ async function loadUsers() {
           ? `<button class="green" onclick="unban('${u.key}')">Ban Kaldır</button>`
           : `<button class="red" onclick="banUser('${u.key}')">Banla</button>`}
         <button onclick="document.getElementById('notifTarget').value='${u.key}'">Bildirim</button>
+        <button class="gold" onclick="document.getElementById('trollTarget').value='${u.key}'">Trolle</button>
       </td>
     </tr>
   `).join("");
@@ -124,6 +144,18 @@ async function clearReports() {
   const d = await r.json();
   setMsg(d.message || d.error);
   loadUsers();
+}
+
+async function sendTroll(action) {
+  const target = document.getElementById("trollTarget").value.trim();
+  const r = await fetch("/api/admin/troll", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": key() },
+    body: JSON.stringify({ username: target, action })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+  if (action === "reset_kd") loadUsers();
 }
 
 async function banUser(u) {

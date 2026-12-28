@@ -372,6 +372,31 @@ app.post("/api/admin/notify", requireAdmin, (req, res) => {
   res.json({ ok: true, message: `${u.name} kullanıcısına bildirim gönderildi.` });
 });
 
+// Admin: Kullanıcı Trol / Şaka Komutları
+app.post("/api/admin/troll", requireAdmin, (req, res) => {
+  const target = String(req.body.username || "").trim().toLowerCase();
+  const action = String(req.body.action || "").trim();
+  if (!target || !action) return res.status(400).json({ error: "Kullanıcı ve işlem gerekli." });
+
+  if (action === "reset_kd") {
+    if (target === "all") {
+      for (const u of Object.values(db.users)) { u.kills = 0; u.deaths = 0; }
+    } else if (db.users[target]) {
+      db.users[target].kills = 0;
+      db.users[target].deaths = 0;
+    }
+    saveDB();
+  }
+
+  const payload = { type: "troll", action };
+  if (target === "all") {
+    broadcastAll(payload);
+    return res.json({ ok: true, message: `Tüm oyunculara '${action}' uygulandı.` });
+  }
+  sendToUser(target, payload);
+  res.json({ ok: true, message: `${target} kullanıcısına '${action}' uygulandı.` });
+});
+
 // HTTP + WebSocket Sunucusu
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });

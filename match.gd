@@ -1421,11 +1421,119 @@ func setting(i):
 
 func settings():
 	clear("info")
-	panel(341,72,598,576)
-	label("AYARLAR",390,111,32,GOLD)
-	var items=["Grafik     /     "+["Performans","Dengeli","Yüksek"][quality],"Görüş açısı     /     %d°"%zoom,"Fare hassasiyeti     /     %d"%roundi(sensitivity*2000),"Ses     /     %d%%"%volume,"Tam ekran     /     "+("Açık" if cfg.get_value("settings","fullscreen",false) else "Kapalı")]
-	for i in 5:button(items[i],390,182+68*i,500,54,setting.bind(i))
-	button("Kaydet ve dön",390,553,500,55,menu,true)
+	panel(0,0,1280,720,"050c16b8")
+	panel(190,72,900,576,"081523f6")
+	panel(190,72,900,3,GOLD)
+	panel(230,108,3,16,GOLD)
+	label("SİSTEM",242,104,14,GOLD)
+	label("AYARLAR",230,124,34)
+	label("GRAFİK KALİTESİ",230,186,13,"94a3b8")
+	var q_names=["Performans","Dengeli","Yüksek"]
+	for k in 3:
+		button(q_names[k],230+k*114,212,106,40,func():
+			quality=k
+			apply_settings()
+			settings()
+		,quality==k)
+	var fov_lbl=label("GÖRÜŞ AÇISI (FOV):  %d°"%zoom,230,274,13,"94a3b8")
+	var fov_sl=make_slider(230,298,334,65,95,1,zoom)
+	fov_sl.value_changed.connect(func(v):
+		zoom=int(v)
+		fov_lbl.text="GÖRÜŞ AÇISI (FOV):  %d°"%zoom
+		apply_settings()
+	)
+	var vol_lbl=label("ANA SES DÜZEYİ:  %d%%"%volume,230,348,13,"94a3b8")
+	var vol_sl=make_slider(230,372,334,0,100,1,volume)
+	vol_sl.value_changed.connect(func(v):
+		volume=int(v)
+		vol_lbl.text="ANA SES DÜZEYİ:  %d%%"%volume
+		apply_settings()
+	)
+	label("EKRAN MODU",230,424,13,"94a3b8")
+	var is_full=bool(cfg.get_value("settings","fullscreen",false))
+	button("Pencere",230,450,162,40,func():
+		cfg.set_value("settings","fullscreen",false)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		apply_settings()
+		settings()
+	,not is_full)
+	button("Tam Ekran",402,450,162,40,func():
+		cfg.set_value("settings","fullscreen",true)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		apply_settings()
+		settings()
+	,is_full)
+	panel(600,118,1,428,"ffffff22")
+	label("FARE & NİŞANGAH",638,114,15,GOLD)
+	var sens_lbl=label("FARE HASSASİYETİ:  %d / 12"%roundi(sensitivity*2000),638,150,13,"94a3b8")
+	var sens_sl=make_slider(638,172,412,1,12,1,roundi(sensitivity*2000))
+	sens_sl.value_changed.connect(func(v):
+		sensitivity=v*.0005
+		sens_lbl.text="FARE HASSASİYETİ:  %d / 12"%int(v)
+		apply_settings()
+	)
+	label("NİŞANGAH RENGİ",638,210,13,"94a3b8")
+	for k in CH_COLORS.size():
+		var cx=638+k*64
+		var cb=button("",cx,234,54,30,func():
+			ch_color=k
+			apply_settings()
+			settings()
+		)
+		for st_name in ["normal","hover","pressed","focus"]:
+			var st=StyleBoxFlat.new()
+			st.bg_color=Color(CH_COLORS[k])
+			st.set_corner_radius_all(4)
+			if k==ch_color:
+				st.border_color=Color("ffffff")
+				st.set_border_width_all(3)
+			cb.add_theme_stylebox_override(st_name,st)
+	var prev=panel(834,462,216,84,"06101a")
+	var pv_draw=Control.new()
+	pv_draw.size=Vector2(216,84)
+	pv_draw.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pv_draw.draw.connect(func():
+		var c=Vector2(108,42)
+		var col=Color(CH_COLORS[ch_color])
+		pv_draw.draw_rect(Rect2(c.x-ch_thick*.5,c.y-ch_gap-ch_len,ch_thick,ch_len),col)
+		pv_draw.draw_rect(Rect2(c.x-ch_thick*.5,c.y+ch_gap,ch_thick,ch_len),col)
+		pv_draw.draw_rect(Rect2(c.x-ch_gap-ch_len,c.y-ch_thick*.5,ch_len,ch_thick),col)
+		pv_draw.draw_rect(Rect2(c.x+ch_gap,c.y-ch_thick*.5,ch_len,ch_thick),col)
+		if ch_dot: pv_draw.draw_rect(Rect2(c.x-1.5,c.y-1.5,3,3),col)
+	)
+	prev.add_child(pv_draw)
+	var len_lbl=label("NİŞANGAH UZUNLUĞU:  %d px"%ch_len,638,280,13,"94a3b8")
+	var len_sl=make_slider(638,300,412,4,20,1,ch_len)
+	len_sl.value_changed.connect(func(v):
+		ch_len=int(v)
+		len_lbl.text="NİŞANGAH UZUNLUĞU:  %d px"%ch_len
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	var th_lbl=label("NİŞANGAH KALINLIĞI:  %d px"%ch_thick,638,334,13,"94a3b8")
+	var th_sl=make_slider(638,354,412,1,6,1,ch_thick)
+	th_sl.value_changed.connect(func(v):
+		ch_thick=int(v)
+		th_lbl.text="NİŞANGAH KALINLIĞI:  %d px"%ch_thick
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	var gap_lbl=label("NİŞANGAH ARALIĞI:  %d px"%ch_gap,638,388,13,"94a3b8")
+	var gap_sl=make_slider(638,408,412,2,18,1,ch_gap)
+	gap_sl.value_changed.connect(func(v):
+		ch_gap=int(v)
+		gap_lbl.text="NİŞANGAH ARALIĞI:  %d px"%ch_gap
+		pv_draw.queue_redraw()
+		apply_settings()
+	)
+	label("MERKEZ NOKTASI",638,448,13,"94a3b8")
+	button("Açık" if ch_dot else "Kapalı",638,474,150,40,func():
+		ch_dot=not ch_dot
+		apply_settings()
+		settings()
+	,ch_dot)
+	label("CANLI ÖNİZLEME",834,442,12,"94a3b8")
+	button("Kaydet ve dön",230,572,820,50,menu,true)
 
 func make_slider(x,y,w,min_v,max_v,step_v,val):
 	var sl=HSlider.new()

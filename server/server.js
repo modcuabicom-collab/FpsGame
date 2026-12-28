@@ -110,7 +110,7 @@ app.get("/api/servers", (req, res) => {
   const now = Date.now();
   // 15 dakikadan uzun süredir boş kalan özel odaları temizle
   customRooms = customRooms.filter((r) => countInRoom(r.id) > 0 || now - r.createdAt < 15 * 60 * 1000);
-  const all = [...SERVERS, ...customRooms];
+  const all = [...customRooms, ...SERVERS];
   const list = all.map((s) => ({
     ...s,
     players: `${countInRoom(s.id)} / ${s.maxPlayers}`

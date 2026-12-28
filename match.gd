@@ -673,7 +673,7 @@ func ws_connect(server_id=-1):
 	my_ws_uid=uid
 	ws_peer.close()
 	var ws_url=server_url.replace("https://","wss://").replace("http://","ws://")
-	ws_peer.connect_to_url("%s/?user=%s&server=%d"%[ws_url,uid.uri_encode(),server_id])
+	ws_peer.connect_to_url("%s/?user=%s&name=%s&server=%d"%[ws_url,uid.uri_encode(),player_name.uri_encode(),server_id])
 
 func fetch_servers():
 	if not is_instance_valid(servers_req): return
@@ -1714,8 +1714,9 @@ func update_ui():
 	for ci in 5:
 		if ci<active_chat.size():
 			var cm=active_chat[ci]
-			hud.chat_lbls[ci].text="%s: %s"%[cm.name,cm.msg]
-			hud.chat_lbls[ci].add_theme_color_override("font_color",Color(BLUE if int(cm.team)==0 else RED))
+			var cteam=int(cm.team)
+			hud.chat_lbls[ci].text=("• %s"%cm.msg) if cteam==-1 else ("%s: %s"%[cm.name,cm.msg])
+			hud.chat_lbls[ci].add_theme_color_override("font_color",Color(GOLD if cteam==-1 else (BLUE if cteam==0 else RED)))
 		else:
 			hud.chat_lbls[ci].text=""
 	hud.voice_lbl.text=("[ T ]  Mikrofon AÇIK" if voice_on else "[ T ]  Mikrofon Kapalı")+"   •   [ U ]  Sohbet"
@@ -1860,6 +1861,29 @@ func _physics_process(d):
 				match pkt.get("type",""):
 					"notification": show_banner(str(pkt.get("title","BİLDİRİM")),str(pkt.get("message","")))
 					"banned": force_ban(pkt.get("reason","Kural ihlali"))
+					"room_event":
+						var ev_name=str(pkt.get("name","Oyuncu"))
+						var ev_user=str(pkt.get("user",""))
+						if pkt.get("action","")=="join":
+							chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":"SİSTEM","team":-1,"msg":"%s odaya girdi."%ev_name})
+							if chat_log.size()>5: chat_log.pop_front()
+							show_banner("ODAYA KATILDI","%s odaya girdi."%ev_name)
+						elif pkt.get("action","")=="leave":
+							if remote_players.has(ev_user):
+								var lslot=int(remote_players[ev_user])
+								remote_players.erase(ev_user)
+								remote_targets.erase(lslot)
+								NAMES[lslot]=""
+								units[lslot].b.hide()
+								units[lslot].b.collision_layer=0
+								units[lslot].hp=0
+								units[lslot].dead=9999.0
+							if voice_players.has(ev_user):
+								voice_players[ev_user].queue_free()
+								voice_players.erase(ev_user)
+							chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":"SİSTEM","team":-1,"msg":"%s odadan ayrıldı."%ev_name})
+							if chat_log.size()>5: chat_log.pop_front()
+							show_banner("ODADAN AYRILDI","%s odadan ayrıldı."%ev_name)
 					"room_sync":
 						server_offset_ms=float(pkt.get("now",0))-Time.get_unix_time_from_system()*1000.0
 						room_start_ms=float(pkt.get("roundStartAt",0))

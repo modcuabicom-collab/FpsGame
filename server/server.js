@@ -379,6 +379,7 @@ const wss = new WebSocketServer({ server });
 wss.on("connection", (ws, req) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const userKey = (url.searchParams.get("user") || "").trim().toLowerCase();
+  const displayName = (url.searchParams.get("name") || "").trim().slice(0, 16) || db.users[userKey]?.name || userKey || "Misafir";
   const serverId = Number(url.searchParams.get("server") ?? -1);
 
   if (userKey && db.users[userKey]?.banned) {
@@ -387,7 +388,16 @@ wss.on("connection", (ws, req) => {
     return;
   }
 
-  clients.set(ws, { user: userKey, serverId });
+  clients.set(ws, { user: userKey, name: displayName, serverId });
+
+  if (serverId >= 0) {
+    const joinMsg = JSON.stringify({ type: "room_event", action: "join", user: userKey, name: displayName });
+    for (const [other, info] of clients.entries()) {
+      if (other !== ws && info.serverId === serverId && other.readyState === 1) {
+        other.send(joinMsg);
+      }
+    }
+  }
 
   if (serverId >= 0) {
     const room = SERVERS.find((s) => s.id === serverId) || customRooms.find((r) => r.id === serverId);
@@ -423,7 +433,16 @@ wss.on("connection", (ws, req) => {
   });
 
   ws.on("close", () => {
+    const info = clients.get(ws);
     clients.delete(ws);
+    if (info && info.serverId >= 0) {
+      const leaveMsg = JSON.stringify({ type: "room_event", action: "leave", user: info.user, name: info.name });
+      for (const [other, oinfo] of clients.entries()) {
+        if (oinfo.serverId === info.serverId && other.readyState === 1) {
+          other.send(leaveMsg);
+        }
+      }
+    }
   });
 });
 

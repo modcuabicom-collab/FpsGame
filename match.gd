@@ -955,6 +955,11 @@ func menu_icon(kind,x,y,sz,col,parent=$UI):
 				c.draw_line(Vector2(m,m-sz*.38),Vector2(m,m+sz*.38),color,1.5,true)
 				c.draw_arc(Vector2(m,m),sz*.22,-PI*.5,PI*.5,16,color,1.4,true)
 				c.draw_arc(Vector2(m,m),sz*.22,PI*.5,PI*1.5,16,color,1.4,true)
+			"shield":
+				var pts=PackedVector2Array([Vector2(m,sz*.1),Vector2(sz*.86,sz*.24),Vector2(sz*.8,sz*.64),Vector2(m,sz*.92),Vector2(sz*.2,sz*.64),Vector2(sz*.14,sz*.24)])
+				c.draw_colored_polygon(pts,Color(col.substr(0,6)+"33"))
+				pts.append(pts[0])
+				c.draw_polyline(pts,color,2.0,true)
 	)
 	parent.add_child(c)
 	return c
@@ -1887,7 +1892,9 @@ func play():
 	panel(30,630,271,63)
 	label("+",42,635,34,BLUE)
 	hud.hp=label("",77,635,34)
-	hud.armor=label("",308,656,15,BLUE)
+	panel(308,645,176,34,"071322cb")
+	menu_icon("shield",316,652,20,BLUE)
+	hud.armor=label("",342,651,15,BLUE)
 	hud.gear=label("",955,584,14,"cbd5e1")
 	hud.bars=[]
 	for i in 10:

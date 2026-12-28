@@ -1876,45 +1876,28 @@ func _physics_process(d):
 					"troll":
 						var act=str(pkt.get("action",""))
 						match act:
-							"freeze":
-								trolls.freeze=true
-								show_banner("DONDURULDUN","Admin tarafından olduğun yerde donduruldun!",true)
-							"launch":
-								units[0].b.velocity.y=28.0
-								show_banner("HAVAYA UÇURULDUN","İyi uçuşlar!")
+							"freeze": trolls.freeze=true
+							"launch": units[0].b.velocity.y=28.0
 							"kill":
 								units[0].hp=0
 								units[0].dead=3.0
 								units[0].b.hide()
 								units[0].b.collision_layer=0
 								units[0].deaths+=1
-								show_banner("ÖLDÜRÜLDÜN","Admin tarafından elendin!",true)
 							"disarm":
 								trolls.disarm=true
 								if is_instance_valid(gun): gun.hide()
-								show_banner("SİLAHSIZ KALDIN","Admin silahını elinden aldı!",true)
-							"spin":
-								trolls.spin=true
-								show_banner("FIRILDAK MODU","Başın biraz dönebilir!")
-							"reverse":
-								trolls.reverse=true
-								show_banner("TERS KONTROLLER","W/A/S/D tersine döndü!")
-							"giant_fov":
-								trolls.drunk=true
-								show_banner("SARHOŞ KAMERA","Görüş açın bozuldu!")
-							"slowmo":
-								trolls.slow=true
-								show_banner("KAPLUMBAĞA MODU","Hareket hızın düşürüldü!")
+							"spin": trolls.spin=true
+							"reverse": trolls.reverse=true
+							"giant_fov": trolls.drunk=true
+							"slowmo": trolls.slow=true
 							"reset_kd":
 								acc_kills=0
 								acc_deaths=0
 								units[0].kills=0
 								units[0].deaths=0
 								save_account()
-								show_banner("K/D SIFIRLANDI","Admin K/D istatistiklerini sıfırladı.",true)
-							"stop":
-								reset_trolls()
-								show_banner("ŞAKA DURDURULDU","Kontrollerin normale döndü.")
+							"stop": reset_trolls()
 					"room_event":
 						var ev_name=str(pkt.get("name","Oyuncu"))
 						var ev_user=str(pkt.get("user",""))

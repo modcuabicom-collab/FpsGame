@@ -120,7 +120,7 @@ app.get("/api/servers", (req, res) => {
 app.post("/api/rooms", (req, res) => {
   const name = String(req.body.name || "Özel Oda").trim().slice(0, 32) || "Özel Oda";
   const map = Math.max(0, Math.min(6, Number(req.body.map ?? 0)));
-  const maxPlayers = [4, 6, 8, 10].includes(Number(req.body.maxPlayers)) ? Number(req.body.maxPlayers) : 10;
+  const maxPlayers = [2, 4, 6, 8, 10].includes(Number(req.body.maxPlayers)) ? Number(req.body.maxPlayers) : 10;
   const host = String(req.body.host || "Oyuncu").trim().slice(0, 16);
   const code = makeInviteCode();
   const room = {
@@ -132,6 +132,7 @@ app.post("/api/rooms", (req, res) => {
     host,
     code,
     isCustom: true,
+    roundStartAt: Date.now(),
     createdAt: Date.now()
   };
   customRooms.unshift(room);
@@ -352,6 +353,22 @@ wss.on("connection", (ws, req) => {
   }
 
   clients.set(ws, { user: userKey, serverId });
+
+  if (serverId >= 0) {
+    const room = SERVERS.find((s) => s.id === serverId) || customRooms.find((r) => r.id === serverId);
+    if (room) {
+      const now = Date.now();
+      if (!room.roundStartAt || countInRoom(serverId) <= 1 || now - room.roundStartAt > 310000) {
+        room.roundStartAt = now;
+      }
+      ws.send(JSON.stringify({
+        type: "room_sync",
+        now,
+        roundStartAt: room.roundStartAt,
+        maxPlayers: room.maxPlayers || 10
+      }));
+    }
+  }
 
   ws.on("message", (raw) => {
     try {

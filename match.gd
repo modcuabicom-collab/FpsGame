@@ -25,7 +25,7 @@ var acc_deaths=0
 var acc_matches=0
 var acc_wins=0
 var acc_xp=0
-var server_url="https://fpsgame-fnn2.onrender.com"
+const server_url="https://fpsgame-fnn2.onrender.com"
 var api_req:HTTPRequest
 var stats_req:HTTPRequest
 var servers_req:HTTPRequest
@@ -43,14 +43,19 @@ var room_map=0
 var room_max=10
 var invite_code=""
 var join_code=""
+var my_team=0
+var room_max_players=10
+var room_start_ms=0.0
+var server_offset_ms=0.0
+var pending_room={}
 var join_ip="127.0.0.1"
 var online_status=""
 const SERVERS=[
- {"name":"TR-İstanbul #1  •  Rıhtım 7/24","map":0,"players":"8 / 10","ping":14,"ip":"127.0.0.1","port":7777},
- {"name":"TR-Ankara #2  •  Eski Çarşı","map":1,"players":"6 / 10","ping":22,"ip":"127.0.0.1","port":7778},
- {"name":"TR-İzmir #3  •  Kıyı Hattı","map":3,"players":"9 / 10","ping":28,"ip":"127.0.0.1","port":7779},
- {"name":"EU-Frankfurt #1  •  Pro Arena","map":2,"players":"5 / 10","ping":46,"ip":"127.0.0.1","port":7780},
- {"name":"TR-Mersin #5  •  Özel Oda","map":6,"players":"2 / 10","ping":19,"ip":"127.0.0.1","port":7781}]
+ {"name":"TR-İstanbul #1  •  Rıhtım 7/24","map":0,"players":"0 / 10","ping":14,"ip":"127.0.0.1","port":7777},
+ {"name":"TR-Ankara #2  •  Eski Çarşı","map":1,"players":"0 / 10","ping":22,"ip":"127.0.0.1","port":7778},
+ {"name":"TR-İzmir #3  •  Kıyı Hattı","map":3,"players":"0 / 10","ping":28,"ip":"127.0.0.1","port":7779},
+ {"name":"EU-Frankfurt #1  •  Pro Arena","map":2,"players":"0 / 10","ping":46,"ip":"127.0.0.1","port":7780},
+ {"name":"TR-Mersin #5  •  Özel Oda","map":6,"players":"0 / 10","ping":19,"ip":"127.0.0.1","port":7781}]
 const BLUE="46c9ff"
 const RED="ff6355"
 const GOLD="ffbd45"
@@ -187,7 +192,13 @@ func soldier(i):
 
 func spawn(i):
 	var u=units[i]
-	var marker=$Port.get_node(("Blue" if i<5 else "Red")+"/Spawn"+str(i%5+1))
+	if i>0 and online_room>=0 and room_max_players==2 and not (i in remote_players.values()):
+		u.b.hide()
+		u.b.collision_layer=0
+		u.hp=0
+		u.dead=9999.0
+		return
+	var marker=$Port.get_node(("Blue" if u.team==0 else "Red")+"/Spawn"+str(i%5+1))
 	u.b.transform=marker.transform
 	if i==0:
 		u.b.get_child(0).shape.height=1.88
@@ -301,6 +312,12 @@ func start():
 	hit=0
 	hurt=-1
 	feed_time=0
+	if online_room<0:
+		my_team=0
+		room_max_players=10
+		room_start_ms=0.0
+	units[0].team=my_team
+	for i in range(1,10): units[i].team=int(i>=5)
 	for i in 10:
 		units[i].kills=0
 		units[i].deaths=0
@@ -504,8 +521,6 @@ func load_settings():
 	difficulty=clampi(cfg.get_value("settings","level",1),0,2)
 	quality=clampi(cfg.get_value("settings","quality",1),0,2)
 	accounts.load("user://accounts.cfg")
-	server_url=str(cfg.get_value("online","server_url","https://fpsgame-fnn2.onrender.com")).strip_edges().trim_suffix("/")
-	if server_url.is_empty(): server_url="https://fpsgame-fnn2.onrender.com"
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
 		load_account(logged_user)
@@ -532,7 +547,6 @@ func apply_settings():
 	cfg.set_value("profile","name",player_name)
 	cfg.set_value("profile","weapon",fav_weapon)
 	cfg.set_value("profile","logged_user",logged_user)
-	cfg.set_value("online","server_url",server_url)
 	cfg.save("user://rihtim.cfg")
 	save_account()
 
@@ -611,15 +625,7 @@ func _on_room_done(result,code,_headers,body):
 	var data=JSON.parse_string(body.get_string_from_utf8())
 	if typeof(data)!=TYPE_DICTIONARY or not data.has("room"): return
 	var rm=data.room
-	online_room=int(rm.get("id",0))
-	invite_code=str(rm.get("code",""))
-	remote_players.clear()
-	if not invite_code.is_empty():
-		DisplayServer.clipboard_set(invite_code)
-		show_banner("ODA HAZIR • DAVET KODU: "+invite_code,"Kod panoya kopyalandı! Arkadaşlarınla paylaşabilirsin.")
-	ws_connect(online_room)
-	load_map_only(int(rm.get("map",0)))
-	start()
+	choose_team_menu(rm)
 
 func sync_stats_remote():
 	if logged_user.is_empty() or not is_instance_valid(stats_req): return
@@ -912,6 +918,9 @@ func finish_splash():
 func menu():
 	if online_room>=0:
 		online_room=-1
+		room_max_players=10
+		room_start_ms=0.0
+		my_team=0
 		invite_code=""
 		remote_players.clear()
 		if not logged_user.is_empty(): ws_connect(-1)
@@ -1157,20 +1166,7 @@ func online_menu(refresh_list=true):
 	button("Oda Kur",578,528,170,44,create_room_menu,true)
 	button("Yenile",760,528,120,44,online_menu)
 	button("Geri",892,528,204,44,menu)
-	label("RENDER SUNUCU URL",184,588,12,"94a3b8")
-	var srv_box=styled_input(334,580,550,36,server_url,"https://fpsgame-fnn2.onrender.com")
-	srv_box.max_length=120
-	srv_box.add_theme_font_size_override("font_size",14)
-	srv_box.text_changed.connect(func(t):
-		server_url=t.strip_edges().trim_suffix("/")
-	)
-	button("Kaydet",896,580,200,36,func():
-		apply_settings()
-		if not logged_user.is_empty(): ws_connect()
-		online_status="Sunucu adresi kaydedildi: "+server_url
-		online_menu()
-	)
-	if not online_status.is_empty(): label(online_status,184,624,15,GOLD)
+	if not online_status.is_empty(): label(online_status,184,592,15,GOLD)
 
 func create_room_menu():
 	clear("online")
@@ -1190,16 +1186,51 @@ func create_room_menu():
 			room_map=i
 			create_room_menu()
 		,room_map==i)
-	label("MAKSİMUM OYUNCU",244,412,13,BLUE)
-	var sizes=[4,6,8,10]
+	label("MAKSİMUM OYUNCU",244,404,13,BLUE)
+	var sizes=[2,4,6,8,10]
 	for k in sizes.size():
-		button("%d Oyuncu"%sizes[k],244+k*201,438,189,46,func():
+		var lbl="1v1 (2)" if sizes[k]==2 else "%d Oyuncu"%sizes[k]
+		button(lbl,244+k*160,428,150,42,func():
 			room_max=sizes[k]
 			create_room_menu()
 		,room_max==sizes[k])
-	label("DAVET KODU:  Oda açıldığında otomatik oluşturulur ve panoya kopyalanır.",244,508,14,GOLD)
-	button("Odayı Aç ve Başlat",244,556,520,52,submit_create_room,true)
-	button("Geri",784,556,252,52,online_menu)
+	label("TAKIM SEÇ",244,484,13,BLUE)
+	button("MAVİ TAKIM",244,508,388,42,func():
+		my_team=0
+		create_room_menu()
+	,my_team==0)
+	button("KIRMIZI TAKIM",648,508,388,42,func():
+		my_team=1
+		create_room_menu()
+	,my_team==1)
+	button("Odayı Aç ve Başlat",244,568,520,52,submit_create_room,true)
+	button("Geri",784,568,252,52,online_menu)
+
+func choose_team_menu(rm):
+	pending_room=rm
+	clear("online")
+	panel(320,140,640,420)
+	label("TAKIM SEÇ",368,176,32,GOLD)
+	var mode_txt="1v1 DÜELLO" if int(rm.get("maxPlayers",10))==2 else "%d KİŞİLİK ODA"%int(rm.get("maxPlayers",10))
+	label("%s   •   %s   •   %s"%[str(rm.get("name","Oda")),MAPS[int(rm.get("map",0))],mode_txt],368,224,15,"cbd5e1")
+	button("MAVİ TAKIM",368,284,264,76,enter_room_with_team.bind(0),true)
+	button("KIRMIZI TAKIM",648,284,264,76,enter_room_with_team.bind(1))
+	button("Geri",368,468,544,48,online_menu)
+
+func enter_room_with_team(team_idx):
+	my_team=team_idx
+	var rm=pending_room
+	online_room=int(rm.get("id",0))
+	room_max_players=int(rm.get("maxPlayers",10))
+	room_start_ms=0.0
+	invite_code=str(rm.get("code",""))
+	remote_players.clear()
+	if not invite_code.is_empty():
+		DisplayServer.clipboard_set(invite_code)
+		show_banner("ODA HAZIR • DAVET KODU: "+invite_code,"Kod panoya kopyalandı! Arkadaşlarınla paylaşabilirsin.")
+	ws_connect(online_room)
+	load_map_only(int(rm.get("map",0)))
+	start()
 
 func submit_create_room():
 	online_status="Oda oluşturuluyor..."
@@ -1232,13 +1263,7 @@ func load_map_only(i):
 
 func join_server(idx):
 	var s=live_servers[idx]
-	online_room=int(s.get("id",idx))
-	invite_code=str(s.get("code",""))
-	remote_players.clear()
-	online_status="Sunucuya bağlanıldı: "+str(s.name)
-	ws_connect(online_room)
-	load_map_only(int(s.map))
-	start()
+	choose_team_menu(s)
 
 func host_server():
 	var peer=ENetMultiplayerPeer.new()
@@ -1568,6 +1593,17 @@ func _physics_process(d):
 				match pkt.get("type",""):
 					"notification": show_banner(str(pkt.get("title","BİLDİRİM")),str(pkt.get("message","")))
 					"banned": force_ban(pkt.get("reason","Kural ihlali"))
+					"room_sync":
+						server_offset_ms=float(pkt.get("now",0))-Time.get_unix_time_from_system()*1000.0
+						room_start_ms=float(pkt.get("roundStartAt",0))
+						room_max_players=int(pkt.get("maxPlayers",10))
+						if room_max_players==2:
+							for k in range(1,10):
+								if not (k in remote_players.values()):
+									units[k].b.hide()
+									units[k].b.collision_layer=0
+									units[k].hp=0
+									units[k].dead=9999.0
 					"relay":
 						var from_id=str(pkt.get("from",""))
 						if not from_id.is_empty():
@@ -1580,6 +1616,7 @@ func _physics_process(d):
 							match pkt.get("kind",""):
 								"state":
 									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
+									ru.team=clampi(int(pkt.get("team",1)),0,1)
 									ru.b.position=ru.b.position.lerp(Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0))),.45)
 									ru.b.rotation.y=float(pkt.get("ry",0))
 									ru.hp=int(pkt.get("hp",100))
@@ -1588,6 +1625,18 @@ func _physics_process(d):
 										ru.b.collision_layer=2
 								"fire":
 									fire(rslot,Vector3(float(pkt.get("ox",0)),float(pkt.get("oy",0)),float(pkt.get("oz",0))),Vector3(float(pkt.get("dx",0)),float(pkt.get("dy",0)),float(pkt.get("dz",0))),clampi(int(pkt.get("w",0)),0,GUNS.size()-1))
+	if online_room>=0 and mode in ["play","pause","shop"]:
+		if room_start_ms>0:
+			var srv_elapsed=maxf(0.0,(Time.get_unix_time_from_system()*1000.0+server_offset_ms-room_start_ms)/1000.0)
+			warmup=maxf(0.0,10.0-srv_elapsed)
+			remaining=maxf(0.0,300.0-maxf(0.0,srv_elapsed-10.0))
+			elapsed=300.0-remaining
+		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+			relay_timer+=d
+			if relay_timer>=0.05:
+				relay_timer=0.0
+				var pb=units[0].b
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp}))
 	if mode=="splash":
 		splash_progress=minf(1.0,splash_progress+d*.32)
 		var pct=int(splash_progress*100)
@@ -1601,17 +1650,12 @@ func _physics_process(d):
 		$Vista.look_at(Vector3(4,2,3))
 	if mode!="play": return
 	if warmup>0:
-		warmup=maxf(0.0,warmup-d)
+		if online_room<0: warmup=maxf(0.0,warmup-d)
 		update_ui()
 		return
-	if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
-		relay_timer+=d
-		if relay_timer>=0.05:
-			relay_timer=0.0
-			var pb=units[0].b
-			ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp}))
-	remaining=maxf(0,remaining-d)
-	elapsed=300-remaining
+	if online_room<0:
+		remaining=maxf(0,remaining-d)
+		elapsed=300-remaining
 	hit-=d
 	hurt-=d
 	kick=maxf(0,kick-d*.88)

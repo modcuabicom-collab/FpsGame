@@ -29,13 +29,13 @@ func _draw():
         var u=game.units[i]
         var pos=map_pos(u.b.position)
         if full:
-            draw_circle(pos,3.5,Color("38bdf8" if i<5 else "ef4444"))
+            draw_circle(pos,3.5,Color("38bdf8" if u.team==0 else "ef4444"))
         elif u.hp>0:
             if i==0:
                 var f=-u.b.basis.z
                 var dir=Vector2(f.x,f.z)
                 var side=dir.orthogonal()
                 draw_colored_polygon(PackedVector2Array([pos+dir*8,pos-dir*5+side*5,pos-dir*3,pos-dir*5-side*5]),Color.WHITE)
-            elif i<5 or u.flash>-.65:
-                draw_circle(pos,3,Color("50d8ff" if i<5 else "ff5945"))
+            elif u.team==game.units[0].team or u.flash>-.65:
+                draw_circle(pos,3,Color("50d8ff" if u.team==0 else "ff5945"))
     draw_rect(Rect2(Vector2.ZERO,size),Color("ffffff2c" if full else "728595"),false,1)

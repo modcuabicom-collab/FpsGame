@@ -110,6 +110,8 @@ var blind_time=0.0
 var knife_sound:AudioStreamWAV
 var boom_sound:AudioStreamWAV
 var step_sound:AudioStreamWAV
+var ring_sound:AudioStreamWAV
+var ring_player:AudioStreamPlayer
 var owned={}
 var weapon=0
 var spare=0
@@ -362,6 +364,20 @@ func _ready():
 		sn=lerp(sn,randf_range(-1.,1.),.18)
 		sdata.encode_s16(j*2,int((sn*.55+sin(t*135*exp(-t*18))*.65)*19000*exp(-t*28)))
 	step_sound.data=sdata
+	ring_sound=AudioStreamWAV.new()
+	ring_sound.format=AudioStreamWAV.FORMAT_16_BITS
+	ring_sound.mix_rate=22050
+	var rdata=PackedByteArray()
+	rdata.resize(57330*2)
+	for j in 57330:
+		var t=j/22050.0
+		var env=exp(-t*1.1)*minf(1.0,t*25.0)
+		rdata.encode_s16(j*2,int((sin(t*TAU*3180.0)+sin(t*TAU*3187.0))*.45*14000*env))
+	ring_sound.data=rdata
+	ring_player=AudioStreamPlayer.new()
+	ring_player.stream=ring_sound
+	ring_player.volume_db=-3
+	add_child(ring_player)
 	setup_network()
 	splash()
 
@@ -2269,11 +2285,11 @@ func update_ui():
 	var in_smk=0.0
 	for s in smokes:
 		var sd=cam.global_position.distance_to(s.n.position+Vector3.UP*1.4)
-		if sd<4.2: in_smk=maxf(in_smk,clampf(1.0-(sd/4.2),0.0,0.88))
+		if sd<4.8: in_smk=maxf(in_smk,clampf(1.0-(sd/4.8),0.0,0.96))
 	hud.smoke_fog.visible=in_smk>0.02
 	hud.smoke_fog.modulate.a=in_smk
 	hud.blind.visible=blind_time>0
-	hud.blind.modulate.a=clampf(blind_time*.6,0.0,0.95)
+	hud.blind.modulate.a=clampf(blind_time*1.15,0.0,1.0)
 	hud.hit.visible=hit>0
 	hud.damage.visible=hurt>0
 	hud.damage.modulate.a=maxf(0,hurt)
@@ -2593,7 +2609,7 @@ func get_smoke_tex():
 			var dy=(y-31.5)/31.5
 			var d=sqrt(dx*dx+dy*dy)
 			var a=clampf(1.0-d,0.0,1.0)
-			a=pow(a,1.7)*randf_range(0.85,1.0)
+			a=pow(a,1.2)*randf_range(0.88,1.0)
 			img.set_pixel(x,y,Color(0.82,0.86,0.9,a))
 	smoke_tex=ImageTexture.create_from_image(img)
 	return smoke_tex
@@ -2608,23 +2624,23 @@ func spawn_smoke(pos):
 	var spm=ParticleProcessMaterial.new()
 	var qm=QuadMesh.new()
 	var smat=StandardMaterial3D.new()
-	sp.amount=90
-	sp.lifetime=3.6
+	sp.amount=140
+	sp.lifetime=3.8
 	spm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	spm.emission_sphere_radius=1.8
+	spm.emission_sphere_radius=2.1
 	spm.direction=Vector3.UP
-	spm.spread=140.0
+	spm.spread=145.0
 	spm.initial_velocity_min=0.4
-	spm.initial_velocity_max=1.3
-	spm.gravity=Vector3(0,0.18,0)
-	spm.scale_min=0.85
-	spm.scale_max=1.45
+	spm.initial_velocity_max=1.4
+	spm.gravity=Vector3(0,0.16,0)
+	spm.scale_min=0.95
+	spm.scale_max=1.6
 	smat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
 	smat.albedo_texture=tex
-	smat.albedo_color=Color(0.76,0.81,0.86,0.68)
+	smat.albedo_color=Color(0.74,0.79,0.84,0.84)
 	smat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.size=Vector2(3.6,3.6)
+	qm.size=Vector2(4.4,4.4)
 	qm.material=smat
 	sp.process_material=spm
 	sp.draw_pass_1=qm
@@ -2635,21 +2651,21 @@ func spawn_smoke(pos):
 	var wpm=ParticleProcessMaterial.new()
 	var wqm=QuadMesh.new()
 	var wmat=StandardMaterial3D.new()
-	wp.amount=40
-	wp.lifetime=2.8
+	wp.amount=60
+	wp.lifetime=3.0
 	wpm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	wpm.emission_sphere_radius=0.6
+	wpm.emission_sphere_radius=0.8
 	wpm.direction=Vector3.UP
-	wpm.spread=35.0
+	wpm.spread=40.0
 	wpm.initial_velocity_min=0.7
 	wpm.initial_velocity_max=1.6
-	wpm.gravity=Vector3(0,0.35,0)
+	wpm.gravity=Vector3(0,0.32,0)
 	wmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	wmat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
 	wmat.albedo_texture=tex
-	wmat.albedo_color=Color(0.84,0.88,0.92,0.45)
+	wmat.albedo_color=Color(0.82,0.87,0.91,0.62)
 	wmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	wqm.size=Vector2(2.4,2.4)
+	wqm.size=Vector2(2.8,2.8)
 	wqm.material=wmat
 	wp.process_material=wpm
 	wp.draw_pass_1=wqm
@@ -2992,10 +3008,11 @@ func _physics_process(d):
 			elif g.type==2:
 				spawn_fx(gp,2)
 				var dcam=cam.global_position.distance_to(gp)
-				if dcam<15.0:
+				if dcam<18.0:
 					var to_g=(gp-cam.global_position).normalized()
-					if dcam<4.5 or (-cam.global_basis.z).dot(to_g)>0.25:
-						blind_time=2.8
+					if dcam<6.5 or (-cam.global_basis.z).dot(to_g)>0.1:
+						blind_time=3.5
+						if is_instance_valid(ring_player): ring_player.play()
 	for si in range(smokes.size()-1,-1,-1):
 		smokes[si].t-=d
 		if smokes[si].t<=0.0:

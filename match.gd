@@ -50,6 +50,8 @@ var room_req:HTTPRequest
 var report_req:HTTPRequest
 var roster_req:HTTPRequest
 var updates_req:HTTPRequest
+var online_enabled:bool=true
+var enabled_maps:Array=[0,1,2,3,4,5,6]
 var menu_updates=[
 	{
 		"tag":"v0.9.5  •  YENİ",
@@ -487,6 +489,9 @@ func equip(w):
 	if w>=2: block(gun,"32435a",Vector3(-.14,-.175,-.05),Vector3(.11,.12,.57)).rotation=Vector3(-.32,-.48,0)
 
 func start():
+	if not (selected in enabled_maps):
+		if enabled_maps.size()>0: selected=int(enabled_maps[0])
+		else: return
 	scores=[0,0]
 	funds=500
 	armor=0
@@ -951,9 +956,19 @@ func fetch_updates():
 func _on_updates_done(result,code,_h,body):
 	if result!=HTTPRequest.RESULT_SUCCESS or code!=200: return
 	var data=JSON.parse_string(body.get_string_from_utf8())
-	if data is Dictionary and data.get("updates") is Array and data.updates.size()>=2:
+	if not (data is Dictionary): return
+	if data.get("updates") is Array and data.updates.size()>=2:
 		menu_updates=data.updates
-		if mode=="menu": menu()
+	if data.get("config") is Dictionary:
+		var cfg=data.config
+		online_enabled=bool(cfg.get("onlineEnabled",true))
+		if cfg.get("enabledMaps") is Array:
+			enabled_maps=[]
+			for m in cfg.enabledMaps: enabled_maps.append(int(m))
+			if not (selected in enabled_maps) and enabled_maps.size()>0: selected=int(enabled_maps[0])
+			if not (room_map in enabled_maps) and enabled_maps.size()>0: room_map=int(enabled_maps[0])
+	if mode=="menu": menu()
+	elif mode=="online": online_menu(false)
 
 func toggle_voice():
 	voice_on=not voice_on
@@ -1233,17 +1248,19 @@ func load_map_thumb(i):
 	return load_tex("res://ui/maps/map_%d.png"%i)
 
 func map_card(i,x,y,w,h):
-	var active=i==selected
+	var is_open=i in enabled_maps
+	var active=i==selected and is_open
 	var b=Button.new()
 	b.position=Vector2(x,y)
 	b.size=Vector2(w,h)
 	b.clip_contents=true
-	for state in ["normal","hover","pressed","focus"]:
+	b.disabled=not is_open
+	for state in ["normal","hover","pressed","focus","disabled"]:
 		var style=StyleBoxFlat.new()
 		style.bg_color=Color("101c28")
 		style.set_corner_radius_all(3)
 		b.add_theme_stylebox_override(state,style)
-	b.pressed.connect(choose.bind(i))
+	if is_open: b.pressed.connect(choose.bind(i))
 	$UI.add_child(b)
 	var tex=load_map_thumb(i)
 	if tex:
@@ -1253,6 +1270,7 @@ func map_card(i,x,y,w,h):
 		tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		if not is_open: tr.modulate=Color(0.35,0.35,0.4,0.65)
 		b.add_child(tr)
 	var g=Gradient.new()
 	g.colors=PackedColorArray([Color("050b1200"),Color("050b12e8")])
@@ -1273,6 +1291,10 @@ func map_card(i,x,y,w,h):
 	title.text=MAPS[i]
 	title.position=Vector2(10,h-27)
 	title.add_theme_font_size_override("font_size",15)
+	if not is_open:
+		var closed_lbl=label("KAPALI",0,0,11,"ff5945")
+		closed_lbl.reparent(b,false)
+		closed_lbl.position=Vector2(w-52,6)
 	title.add_theme_color_override("font_color",Color("ffffff"))
 	title.add_theme_color_override("font_outline_color",Color("050b12"))
 	title.add_theme_constant_override("outline_size",3)
@@ -1658,11 +1680,19 @@ func save_profile():
 
 func online_menu(refresh_list=true):
 	clear("online")
-	if refresh_list: fetch_servers()
+	if refresh_list:
+		fetch_updates()
+		fetch_servers()
 	panel(140,56,1000,608)
 	label("ONLINE SUNUCULAR",184,84,30,GOLD)
 	label("%s   •   %s"%[player_name,GUNS[fav_weapon][0]],840,94,16,BLUE)
 	panel(184,136,912,1,"ffffff26")
+	if not online_enabled:
+		label("ONLINE MOD KAPALI",485,290,28,"ff5945")
+		label("Online mod yönetici tarafından geçici olarak kapatıldı.",400,335,16,"cbd5e1")
+		button("Yenile",500,528,130,44,online_menu)
+		button("Geri",650,528,140,44,menu)
+		return
 	label("SUNUCU",196,144,13,"94a3b8")
 	label("HARİTA",580,144,13,"94a3b8")
 	label("OYUNCU",755,144,13,"94a3b8")
@@ -1712,11 +1742,14 @@ func create_room_menu():
 	for i in 7:
 		var mx=180+(i%3)*150
 		var my=262+floori(i/3.)*98
-		var active=i==room_map
+		var is_open=i in enabled_maps
+		var active=i==room_map and is_open
 		var mb=button("",mx,my,140,86,func():
+			if not is_open: return
 			room_map=i
 			create_room_menu()
 		)
+		mb.disabled=not is_open
 		mb.clip_contents=true
 		var tex=load_map_thumb(i)
 		if tex:
@@ -1726,12 +1759,17 @@ func create_room_menu():
 			tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			if not is_open: tr.modulate=Color(0.35,0.35,0.4,0.65)
 			mb.add_child(tr)
 		var ov=panel(0,56,140,30,"050b12d8")
 		ov.reparent(mb,false)
 		var ml=label(MAPS[i],0,0,13,"ffffff")
 		ml.reparent(mb,false)
 		ml.position=Vector2(8,61)
+		if not is_open:
+			var cl=label("KAPALI",0,0,11,"ff5945")
+			cl.reparent(mb,false)
+			cl.position=Vector2(88,6)
 		var fr=Control.new()
 		fr.size=Vector2(140,86)
 		fr.mouse_filter=Control.MOUSE_FILTER_IGNORE

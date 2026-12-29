@@ -252,6 +252,30 @@
 
   <div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <h3 style="margin:0;color:#4ade80;">Sunucu &amp; Harita Kontrolü</h3>
+      <button class="green" onclick="saveConfig()">Ayarları Kaydet</button>
+    </div>
+    <div class="row" style="margin-bottom:14px;gap:14px;">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#070d16;border:1px solid #1e293b;padding:8px 14px;border-radius:8px;">
+        <input type="checkbox" id="cfgOnline" checked onchange="updateOnlineBadge()">
+        <span style="font-weight:700;">Online Mod</span>
+        <span id="cfgOnlineBadge" class="badge on">AKTİF</span>
+      </label>
+    </div>
+    <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">AÇIK HARİTALAR (İşaretli haritalar oyunda seçilebilir):</div>
+    <div class="row" style="gap:10px;">
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap0" checked> Rıhtım</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap1" checked> Eski Çarşı</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap2" checked> Makas</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap3" checked> Rafineri</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap4" checked> Kızıl Geçit</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap5" checked> Kar Hattı</label>
+      <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap6" checked> Botanik</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
       <h3 style="margin:0;color:#22d3ee;">Ana Menü Güncelleme Kutuları (Sağ Panel)</h3>
       <button class="green" onclick="saveUpdates()">Güncellemeleri Kaydet</button>
     </div>
@@ -431,6 +455,14 @@ async function loadUsers() {
       });
     });
   }
+  if (r3.ok && d3.config) {
+    document.getElementById("cfgOnline").checked = Boolean(d3.config.onlineEnabled);
+    updateOnlineBadge();
+    const em = Array.isArray(d3.config.enabledMaps) ? d3.config.enabledMaps : [0,1,2,3,4,5,6];
+    for (let i = 0; i < 7; i++) {
+      document.getElementById(`cfgMap${i}`).checked = em.includes(i);
+    }
+  }
 }
 
 async function banUser(u) {
@@ -493,6 +525,28 @@ async function saveUpdates() {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-key": getToken() },
     body: JSON.stringify({ updates })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+}
+
+function updateOnlineBadge() {
+  const on = document.getElementById("cfgOnline").checked;
+  const b = document.getElementById("cfgOnlineBadge");
+  b.textContent = on ? "AKTİF" : "KAPALI";
+  b.className = on ? "badge on" : "badge ban";
+}
+
+async function saveConfig() {
+  const onlineEnabled = document.getElementById("cfgOnline").checked;
+  const enabledMaps = [];
+  for (let i = 0; i < 7; i++) {
+    if (document.getElementById(`cfgMap${i}`).checked) enabledMaps.push(i);
+  }
+  const r = await fetch("/api/admin/config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": getToken() },
+    body: JSON.stringify({ onlineEnabled, enabledMaps })
   });
   const d = await r.json();
   setMsg(d.message || d.error);

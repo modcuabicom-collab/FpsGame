@@ -40,12 +40,18 @@ const DEFAULT_UPDATES = [
   }
 ];
 
+const DEFAULT_CONFIG = {
+  onlineEnabled: true,
+  enabledMaps: [0, 1, 2, 3, 4, 5, 6]
+};
+
 // Kalıcı veri yükleme / kaydetme
 let db = {
   users: {},          // key: lowercase username
   notifications: [],  // global/queued notifications
   reports: [],        // player reports
-  updates: JSON.parse(JSON.stringify(DEFAULT_UPDATES))
+  updates: JSON.parse(JSON.stringify(DEFAULT_UPDATES)),
+  config: { ...DEFAULT_CONFIG, enabledMaps: [...DEFAULT_CONFIG.enabledMaps] }
 };
 
 function loadDB() {
@@ -57,6 +63,12 @@ function loadDB() {
       if (!db.reports) db.reports = [];
       if (!Array.isArray(db.updates) || db.updates.length < 2) {
         db.updates = JSON.parse(JSON.stringify(DEFAULT_UPDATES));
+      }
+      if (!db.config || typeof db.config !== "object") {
+        db.config = { ...DEFAULT_CONFIG, enabledMaps: [...DEFAULT_CONFIG.enabledMaps] };
+      } else {
+        if (typeof db.config.onlineEnabled !== "boolean") db.config.onlineEnabled = true;
+        if (!Array.isArray(db.config.enabledMaps)) db.config.enabledMaps = [0, 1, 2, 3, 4, 5, 6];
       }
     }
   } catch (e) {
@@ -152,8 +164,14 @@ app.get("/api/servers", (req, res) => {
 
 // Özel Oda Aç (Otomatik Online Listesine Eklenir + Davet Kodu Üretir)
 app.post("/api/rooms", (req, res) => {
+  if (!db.config.onlineEnabled) {
+    return res.status(403).json({ error: "Online mod yönetici tarafından kapatıldı." });
+  }
   const name = String(req.body.name || "Özel Oda").trim().slice(0, 32) || "Özel Oda";
   const map = Math.max(0, Math.min(6, Number(req.body.map ?? 0)));
+  if (!db.config.enabledMaps.includes(map)) {
+    return res.status(403).json({ error: "Bu harita yönetici tarafından kapatıldı." });
+  }
   const maxPlayers = [2, 4, 6, 8, 10].includes(Number(req.body.maxPlayers)) ? Number(req.body.maxPlayers) : 10;
   const targetKills = [10, 20, 30, 50].includes(Number(req.body.targetKills)) ? Number(req.body.targetKills) : 30;
   const durationMin = [3, 5, 10, 15].includes(Number(req.body.durationMin)) ? Number(req.body.durationMin) : 5;
@@ -411,9 +429,26 @@ app.post("/api/admin/ban", requireAdmin, (req, res) => {
   res.json({ ok: true, message: `${u.name} banlandı.` });
 });
 
-// Ana menü güncelleme kutuları (herkese açık)
+// Ana menü güncelleme kutuları + sunucu ayarları (herkese açık)
 app.get("/api/updates", (_req, res) => {
-  res.json({ updates: db.updates || DEFAULT_UPDATES });
+  res.json({
+    updates: db.updates || DEFAULT_UPDATES,
+    config: db.config || DEFAULT_CONFIG
+  });
+});
+
+app.get("/api/config", (_req, res) => {
+  res.json({ config: db.config || DEFAULT_CONFIG });
+});
+
+// Admin: Online mod & harita açma/kapama
+app.post("/api/admin/config", requireAdmin, (req, res) => {
+  const onlineEnabled = Boolean(req.body && req.body.onlineEnabled);
+  const rawMaps = req.body && Array.isArray(req.body.enabledMaps) ? req.body.enabledMaps : [0, 1, 2, 3, 4, 5, 6];
+  const enabledMaps = [...new Set(rawMaps.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))];
+  db.config = { onlineEnabled, enabledMaps };
+  saveDB();
+  res.json({ ok: true, message: "Sunucu ve harita ayarları kaydedildi.", config: db.config });
 });
 
 // Admin: Ana menü güncelleme kutularını kaydet

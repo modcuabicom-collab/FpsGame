@@ -470,13 +470,8 @@ func start():
 	smokes.clear()
 	owned={}
 	refill(0)
-	if fav_weapon>0:
-		refill(fav_weapon)
-		spare=fav_weapon
-		weapon=fav_weapon
-	else:
-		spare=0
-		weapon=0
+	spare=0
+	weapon=0
 	history.clear()
 	elapsed=0
 	best_streak=0
@@ -1495,34 +1490,25 @@ func profile():
 		button("Hesap Aç (Kayıt Ol)",648,444,264,50,do_register)
 		button("Geri",368,520,544,48,menu)
 		return
-	panel(200,56,880,608)
-	menu_icon("user",244,86,44,"f5a623")
-	label(player_name.to_upper(),302,82,30)
+	panel(200,140,880,380)
+	panel(200,140,880,3,GOLD)
+	menu_icon("user",244,174,44,"f5a623")
+	label(player_name.to_upper(),302,170,30)
 	var lv=account_level()
 	var xp_in=acc_xp%250
-	label("SEVİYE  %d   •   %d / 250 XP"%[lv,xp_in],304,120,15,GOLD)
-	panel(560,126,240,8,"1a2d40")
-	panel(560,126,maxf(4.0,240.0*xp_in/250.0),8,"f5a623")
-	button("Çıkış Yap",900,86,136,42,do_logout)
+	label("SEVİYE  %d   •   %d / 250 XP"%[lv,xp_in],304,208,15,GOLD)
+	panel(560,214,240,8,"1a2d40")
+	panel(560,214,maxf(4.0,240.0*xp_in/250.0),8,"f5a623")
+	button("Çıkış Yap",900,174,136,42,do_logout)
 	var stat_titles=["K/D ORANI","TOPLAM ELEME","TOPLAM ÖLÜM","MAÇ  /  ZAFER"]
 	var stat_vals=["%.2f"%account_kd(),str(acc_kills),str(acc_deaths),"%d  /  %d"%[acc_matches,acc_wins]]
 	for i in 4:
 		var sx=244+i*202
-		panel(sx,162,188,76,"122233")
-		panel(sx,162,188,3,GOLD if i==0 else BLUE)
-		label(stat_titles[i],sx+14,172,12,"94a3b8")
-		label(stat_vals[i],sx+14,194,26,"ffffff" if i!=0 else GOLD)
-	label("BAŞLANGIÇ SİLAHI",244,258,14,BLUE)
-	for w in GUNS.size():
-		var x=244+(w%2)*404
-		var y=284+floori(w/2.)*52
-		var txt="%02d   %s"%[w+1,GUNS[w][0]]+("   •   Seçili" if w==fav_weapon else "")
-		button(txt,x,y,388,44,func():
-			fav_weapon=w
-			apply_settings()
-			profile()
-		,w==fav_weapon)
-	button("Kaydet ve dön",244,578,792,52,save_profile,true)
+		panel(sx,254,188,82,"122233")
+		panel(sx,254,188,3,GOLD if i==0 else BLUE)
+		label(stat_titles[i],sx+14,266,12,"94a3b8")
+		label(stat_vals[i],sx+14,290,26,"ffffff" if i!=0 else GOLD)
+	button("Ana Menüye Dön",244,442,792,52,save_profile,true)
 
 func save_profile():
 	apply_settings()

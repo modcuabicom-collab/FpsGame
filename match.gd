@@ -14,7 +14,7 @@ const GUNS = [
  ["Ufuk S1",2900,105,5,1.25,.001,2.7,1,.82],
  ["Fırtına M4",1700,29,30,.095,.011,1.85,1,.66],
  ["Yıldırım MP9",700,19,35,.062,.028,1.5,1,.36]]
-var NAMES=["SEN","Ada","Efe","Bora","Can","Alp","Ece","Ozan","Deniz","Aras"]
+var NAMES=["SEN","Ada","Efe","Bora","Can","Alp","Ece","Ozan","Deniz","Aras","Kaan","Mert","Zeynep","Emir","Yusuf","Sude","Kerem","İrem","Berk","Elif"]
 var player_name="SEN"
 var fav_weapon=0
 var accounts=ConfigFile.new()
@@ -59,6 +59,20 @@ var update_url=""
 var force_update=false
 var update_dismissed=false
 var manual_update_check=false
+var br_mode:bool=false
+var br_seed:int=1337
+var br_zone_center:Vector2=Vector2.ZERO
+var br_zone_radius:float=480.0
+var br_zone_wall:MeshInstance3D
+var br_zone_dmg_cd:float=0.0
+var br_loots:Array=[]
+var br_req:HTTPRequest
+var br_room_id:int=-1
+var br_poll_timer:float=0.0
+var br_players_list:Array=[]
+var br_countdown:int=12
+var br_status_msg:String=""
+var br_active_count:int=10
 var online_enabled:bool=true
 var online_close_reason:String=""
 var online_open_at:String=""
@@ -355,13 +369,22 @@ func soldier(i):
 func spawn(i):
 	var u=units[i]
 	if i>0 and online_room>=0 and not (i in remote_players.values()):
-		u.b.hide()
-		u.b.collision_layer=0
-		u.hp=0
-		u.dead=9999.0
-		return
-	var marker=$Port.get_node(("Blue" if u.team==0 else "Red")+"/Spawn"+str(i%5+1))
-	u.b.transform=marker.transform
+		if not br_mode:
+			u.b.hide()
+			u.b.collision_layer=0
+			u.hp=0
+			u.dead=9999.0
+			return
+	if br_mode:
+		var ang=(float(i)/20.0)*TAU+float(br_seed%100)*0.05
+		var rad=260.0+float((i*73)%140)
+		var sx=clampf(cos(ang)*rad,-420.0,420.0)
+		var sz=clampf(sin(ang)*rad,-420.0,420.0)
+		u.b.position=Vector3(sx,0.3,sz)
+		u.b.rotation=Vector3(0,ang+PI,0)
+	else:
+		var marker=$Port.get_node(("Blue" if u.team==0 else "Red")+"/Spawn"+str(i%5+1))
+		u.b.transform=marker.transform
 	if i==0:
 		u.b.get_child(0).shape.height=1.88
 		u.b.get_child(0).position.y=.94
@@ -505,6 +528,12 @@ func equip(w):
 	if w>=2: block(gun,"32435a",Vector3(-.14,-.175,-.05),Vector3(.11,.12,.57)).rotation=Vector3(-.32,-.48,0)
 
 func start():
+	br_mode=false
+	br_active_count=10
+	if $Port.has_meta("is_br"):
+		var s=selected
+		selected=-1
+		load_map_only(s)
 	if not (selected in enabled_maps):
 		if enabled_maps.size()>0: selected=int(enabled_maps[0])
 		else: return
@@ -561,12 +590,12 @@ func loading_screen():
 	gradient_rect(0,0,1280,220,[Color("050b12e8"),Color("050b1200")],[0.0,1.0],true)
 	gradient_rect(0,480,1280,240,[Color("050b1200"),Color("050b12f2")],[0.0,1.0],true)
 	panel(40,38,4,18,GOLD)
-	label("HARİTA YÜKLENİYOR",54,34,15,GOLD)
-	label(MAPS[selected].to_upper(),40,58,54)
-	label(DESCS[selected],42,126,16,"cbd5e1")
-	var tcol=BLUE if my_team==0 else RED
-	panel(42,162,150,28,"081523d8")
-	label("MAVİ TAKIM" if my_team==0 else "KIRMIZI TAKIM",56,166,14,tcol)
+	label(L("HARİTA YÜKLENİYOR","LOADING MAP"),54,34,15,GOLD)
+	label(L("BATTLE ROYALE 1 KM²","BATTLE ROYALE 1 KM²") if br_mode else MAPS[selected].to_upper(),40,58,54)
+	label(L("1000m × 1000m Açık Alan • Son Hayatta Kalan Kazanır","1000m × 1000m Open Arena • Last Survivor Wins") if br_mode else (DESCS_EN[selected] if lang=="en" else DESCS[selected]),42,126,16,"cbd5e1")
+	var tcol=GOLD if br_mode else (BLUE if my_team==0 else RED)
+	panel(42,162,180,28,"081523d8")
+	label(L("TEK HAYAT • 20 KİŞİ","LAST STANDING • 20") if br_mode else ("MAVİ TAKIM" if my_team==0 else "KIRMIZI TAKIM"),56,166,14,tcol)
 	panel(40,566,1200,92,"071322e4")
 	panel(40,566,4,92,GOLD)
 	label("TAKTİK İPUCU",60,578,13,GOLD)
@@ -680,13 +709,13 @@ func fire(i,origin,dir,w):
 			last_attacker=NAMES[i]+"   /   "+spec[0]
 		if v.hp<=0:
 			v.hp=0
-			v.dead=3.
+			v.dead=99999.0 if br_mode else 3.
 			v.kill_lock=2.5
 			v.b.hide()
 			v.b.collision_layer=0
 			v.deaths+=1
 			u.kills+=1
-			scores[u.team]+=1
+			if not br_mode: scores[u.team]+=1
 			feed=NAMES[i]+"   /   "+spec[0]+"   /   "+NAMES[j]
 			feed_time=3.
 			history.push_front({"t":elapsed+4.,"killer":NAMES[i],"kt":u.team,"w":w,"victim":NAMES[j],"vt":v.team,"hs":head})
@@ -714,9 +743,9 @@ func bot(i,d):
 	u.scan-=d
 	if u.scan<=0:
 		u.scan=randf_range(.12,.21)
-		var best=34.
+		var best=55.0 if br_mode else 34.0
 		u.target=-1
-		for j in 10:
+		for j in br_active_count:
 			var v=units[j]
 			if v.team==u.team or v.hp<=0: continue
 			var p=v.b.position+Vector3.UP*1.22
@@ -731,6 +760,21 @@ func bot(i,d):
 		b.look_at(Vector3(point.x,b.position.y,point.z))
 		if u.cd<=0: fire(i,origin,(point-origin).normalized(),u.weapon)
 		if point.distance_to(origin)>17: move=-b.basis.z
+	elif br_mode:
+		u.plan-=d
+		var to_center=Vector3(br_zone_center.x-b.position.x,0,br_zone_center.y-b.position.z)
+		if to_center.length()>br_zone_radius*0.78:
+			move=to_center.normalized()
+			b.look_at(b.position+move)
+		else:
+			if u.plan<=0:
+				u.plan=randf_range(1.5,3.5)
+				var ang=randf()*TAU
+				u.path=[Vector2i(int(cos(ang)*100),int(sin(ang)*100))]
+			if u.path.size()>0:
+				var dir_v=Vector3(float(u.path[0].x),0,float(u.path[0].y)).normalized()
+				move=dir_v
+				b.look_at(b.position+move)
 	else:
 		u.plan-=d
 		if u.plan<=0 or u.path.is_empty():
@@ -955,6 +999,10 @@ func setup_network():
 	updates_req.timeout=4.0
 	add_child(updates_req)
 	updates_req.request_completed.connect(_on_updates_done)
+	br_req=HTTPRequest.new()
+	br_req.timeout=5.0
+	add_child(br_req)
+	br_req.request_completed.connect(_on_br_done)
 	fetch_updates()
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
@@ -1438,6 +1486,13 @@ func finish_splash():
 	menu()
 
 func menu():
+	br_mode=false
+	br_active_count=10
+	br_room_id=-1
+	if $Port.has_meta("is_br"):
+		var s=selected
+		selected=-1
+		load_map_only(s)
 	if online_room>=0:
 		online_room=-1
 		room_max_players=10
@@ -1509,13 +1564,15 @@ func menu():
 		label(L("ÇEVRİMDIŞI","OFFLINE"),52,667,13,"e2e8f0")
 		panel(136,668,1,16,"ffffff33")
 		label(L("Üye girişi yapılmadı","Not signed in"),148,667,13,"94a3b8")
-	panel(346,665,1,22,"ffffff26")
-	menu_icon("users",374,667,18,"94a3b8")
-	label(L("Rakipler","Bots"),398,665,15,"cbd5e1")
-	var diff_btn=button([L("Kolay   ⌄","Easy   ⌄"),L("Normal   ⌄","Normal   ⌄"),L("Zor   ⌄","Hard   ⌄")][difficulty],474,658,128,36,cycle)
+	panel(326,665,1,22,"ffffff26")
+	menu_icon("users",340,667,18,"94a3b8")
+	label(L("Rakipler","Bots"),364,665,15,"cbd5e1")
+	var diff_btn=button([L("Kolay   ⌄","Easy   ⌄"),L("Normal   ⌄","Normal   ⌄"),L("Zor   ⌄","Hard   ⌄")][difficulty],426,658,112,36,cycle)
 	diff_btn.add_theme_font_size_override("font_size",15)
-	panel(624,665,1,22,"ffffff26")
-	ghost_button(L("Kontroller","Controls"),646,656,144,40,controls,"keyboard")
+	panel(544,665,1,22,"ffffff26")
+	ghost_button(L("Kontroller","Controls"),552,656,128,40,controls,"keyboard")
+	var br_btn=button(L("BATTLE ROYALE OYNA","PLAY BATTLE ROYALE"),690,652,256,50,br_matchmaking_menu)
+	br_btn.add_theme_font_size_override("font_size",15)
 	button(L("MAÇA BAŞLA   »","START MATCH   »"),958,652,290,50,start,true)
 	for ui in 2:
 		var u=menu_updates[ui] if ui<menu_updates.size() else {}
@@ -2816,9 +2873,18 @@ func update_ui():
 		hud.bars[i].visible=u.hp>i*10
 		hud.bars[i].color=Color(RED if u.hp<=30 else BLUE)
 	hud.cash.text=("%d ₺   •   [ B ] CEPHANELİK (%d sn)"%[funds,ceili(buy_timer)]) if can_buy() else ("%d ₺       [ B ]   CEPHANELİK"%funds)
-	hud.left.text="%02d"%scores[0]
-	hud.right.text="%02d"%scores[1]
-	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/float(match_limit)
+	if br_mode:
+		var alive_n=0
+		for i in br_active_count:
+			if units[i].hp>0: alive_n+=1
+		hud.left.text="%02d"%alive_n
+		hud.right.text="%dm"%int(br_zone_radius)
+		hud["progress0"].size.x=155.*alive_n/20.0
+		hud["progress1"].size.x=155.*br_zone_radius/480.0
+	else:
+		hud.left.text="%02d"%scores[0]
+		hud.right.text="%02d"%scores[1]
+		for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/float(match_limit)
 	hud.time.text="%02d:%02d"%[int(remaining)/60,int(remaining)%60]
 	hud.name.text="TAK. BIÇAK    /    03" if weapon==-1 else GUNS[weapon][0]+"    /    "+("01" if not weapon else "02")
 	hud.ammo.text="∞  /  ∞" if weapon==-1 else "%02d  /  %03d"%owned[weapon]
@@ -2837,6 +2903,15 @@ func update_ui():
 	elif reload_time>0: hud.msg.text="ŞARJÖR DEĞİŞİYOR    %.1f"%reload_time
 	elif weapon>=0 and owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
 	elif u.shield>0: hud.msg.text="KORUMA    %.1f"%u.shield
+	elif br_mode:
+		var dz=Vector2(u.b.position.x,u.b.position.z).distance_to(br_zone_center)
+		if dz>br_zone_radius:
+			hud.msg.text=L("⚠ ALAN DIŞINDASIN! GÜVENLİ ALANA GİR!","⚠ OUTSIDE SAFE ZONE! GET INSIDE!")
+		else:
+			for lt in br_loots:
+				if lt.active and u.b.position.distance_to(lt.pos)<2.8:
+					hud.msg.text=L("[ E ]  AL: ","[ E ]  PICK UP: ")+lt.label
+					break
 	elif feed_time>1.8 and feed.begins_with(NAMES[0]): hud.msg.text="+400 ₺    /    ELEME"
 	var active_feed=[]
 	for item in history:
@@ -2891,17 +2966,18 @@ func update_ui():
 	hud.voice_lbl.add_theme_color_override("font_color",Color("4ade80" if voice_on else "94a3b8"))
 	hud.speak_lbl.text=("🔊  %s konuşuyor..."%speaking_name) if speaking_timer>0 else ""
 	if board.visible:
-		for i in 10:
+		for i in br_active_count:
 			var tu=units[i]
-			var show_row=online_room<0 or i==0 or i in remote_players.values()
-			tab_rows[i][0].get_parent().visible=show_row
-			if not show_row: continue
-			var tc=BLUE if tu.team==0 else RED
-			tab_rows[i][0].color=Color(tc)
-			tab_rows[i][1].text=NAMES[i]
-			tab_rows[i][1].add_theme_color_override("font_color",Color(tc))
-			tab_rows[i][2].text="MAVİ" if tu.team==0 else "KIRMIZI"
-			tab_rows[i][2].add_theme_color_override("font_color",Color(tc))
+			var show_row=br_mode or online_room<0 or i==0 or i in remote_players.values()
+			if i<tab_rows.size():
+				tab_rows[i][0].get_parent().visible=show_row
+				if not show_row: continue
+				var tc=BLUE if (not br_mode and tu.team==0) else (GOLD if br_mode and i==0 else RED)
+				tab_rows[i][0].color=Color(tc)
+				tab_rows[i][1].text=NAMES[i]
+				tab_rows[i][1].add_theme_color_override("font_color",Color(tc))
+				tab_rows[i][2].text=(L("HAYATTA","ALIVE") if tu.hp>0 else L("ELENDİ","ELIM")) if br_mode else ("MAVİ" if tu.team==0 else "KIRMIZI")
+				tab_rows[i][2].add_theme_color_override("font_color",Color("4ade80" if br_mode and tu.hp>0 else tc))
 			tab_rows[i][3].text=str(tu.kills)
 			tab_rows[i][4].text=str(tu.deaths)
 			tab_rows[i][5].text="%.2f"%(float(tu.kills)/maxf(1.0,float(tu.deaths)))
@@ -2916,6 +2992,9 @@ func update_ui():
 				tab_rows[i][7].visible=tu.b.visible or tu.kills>0 or tu.deaths>0
 
 func finish():
+	if br_mode:
+		finish_br()
+		return
 	if not logged_user.is_empty():
 		acc_matches+=1
 		acc_xp+=40
@@ -2940,6 +3019,268 @@ func finish():
 	button("Tekrar oyna",340,580,280,57,start,true)
 	button("Ana menü",644,580,280,57,menu)
 
+func br_matchmaking_menu(request_new=true):
+	clear("br_match")
+	br_poll_timer=0.0
+	if request_new:
+		br_players_list=[]
+		br_countdown=12
+		if not logged_user.is_empty() and online_enabled and is_instance_valid(br_req):
+			br_status_msg=L("Otomatik eşleştirme sunucusuna bağlanılıyor...","Connecting to matchmaking server...")
+			br_req.cancel_request()
+			br_req.request(server_url+"/api/br/matchmake",["Content-Type: application/json"],HTTPClient.METHOD_POST,"{}")
+		else:
+			br_room_id=-1
+			br_status_msg=L("Çevrimdışı / Misafir Modu — 20 Kişilik Bot Arenası Hazır","Offline / Guest Mode — 20-Player Bot Arena Ready")
+	panel(0,0,1280,720,"050c16cc")
+	panel(240,86,800,548,"081523f6")
+	panel(240,86,800,3,GOLD)
+	label("///  "+L("1 KM × 1 KM HARİTA  •  20 OYUNCU","1 KM × 1 KM ARENA  •  20 PLAYERS"),284,114,13,GOLD)
+	label(L("BATTLE ROYALE EŞLEŞTİRME","BATTLE ROYALE MATCHMAKING"),284,138,32,"ffffff")
+	panel(284,190,712,1,"ffffff22")
+	label(br_status_msg,284,210,16,"22d3ee")
+	if br_room_id>=9000:
+		label(L("Eşleşen Oyuncular: %d / 20   •   Başlangıç: %d sn","Matched Players: %d / 20   •   Starts in: %d s")%[br_players_list.size(),br_countdown],284,248,18,GOLD)
+		var p_str=", ".join(br_players_list) if br_players_list.size()>0 else player_name
+		var pl=label(L("Oyuncular: ","Players: ")+p_str,284,288,15,"cbd5e1")
+		pl.custom_minimum_size=Vector2(712,0)
+		pl.size=Vector2(712,80)
+		pl.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		label(L("Süre dolduğunda boş yerler akıllı botlarla 20 kişiye tamamlanır.","Empty slots will be filled with smart bots up to 20 when timer ends."),284,386,14,"94a3b8")
+		button(L("Hemen Başlat (Botlarla)","Start Now (With Bots)"),284,536,300,48,func(): start_br(true),true)
+	else:
+		label(L("• 1000m × 1000m açık arazi, depolar, binalar ve siperler","• 1000m × 1000m open terrain, warehouses, buildings and cover"),284,264,16,"e2e8f0")
+		label(L("• Daralan güvenli alan (Storm) ve yerden silah/ekipman yağmalama [E]","• Shrinking safe zone (Storm) and ground loot pickups [E]"),284,300,16,"e2e8f0")
+		label(L("• Tek hayat: Son hayatta kalan #1 Zafer kazanır!","• Single life: Last survivor wins #1 Victory!"),284,336,16,"e2e8f0")
+		button(L("BATTLE ROYALE BAŞLAT","START BATTLE ROYALE"),284,536,300,48,func(): start_br(false),true)
+	button(L("Ana Menüye Dön","Back to Menu"),610,536,220,48,menu)
+
+func _on_br_done(result,code,_h,body):
+	if result!=HTTPRequest.RESULT_SUCCESS or code!=200:
+		if mode=="br_match":
+			br_status_msg=L("Sunucuya ulaşılamadı — Botlarla başlatabilirsin.","Server unreachable — You can start with bots.")
+			br_matchmaking_menu(false)
+		return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if not (data is Dictionary) or not bool(data.get("ok",false)): return
+	if data.has("room"):
+		var rm=data.room
+		br_room_id=int(rm.get("id",-1))
+		br_seed=int(rm.get("zoneSeed",1337))
+		br_countdown=int(rm.get("countdownSec",12))
+		br_status_msg=L("Oda bulundu: ","Match found: ")+str(rm.get("name","Battle Royale"))
+		ws_connect(br_room_id,0)
+		if mode=="br_match": br_matchmaking_menu(false)
+	elif data.has("playersCount"):
+		br_players_list=data.get("players",[])
+		br_countdown=int(data.get("countdownSec",0))
+		br_seed=int(data.get("zoneSeed",br_seed))
+		if bool(data.get("started",false)) and mode=="br_match":
+			start_br(true)
+		elif mode=="br_match":
+			br_matchmaking_menu(false)
+
+func start_br(is_online=false):
+	br_mode=true
+	br_active_count=20
+	if is_online and br_room_id>=9000:
+		online_room=br_room_id
+		room_max_players=20
+		my_team=0
+	else:
+		online_room=-1
+		br_seed=randi()%90000+1000
+	while units.size()<20:
+		soldier(units.size())
+	if is_instance_valid(bgm_player) and bgm_player.playing: bgm_player.stop()
+	build_br_map()
+	scores=[0,0]
+	funds=0
+	armor=0
+	helmet=false
+	he_count=0
+	smoke_count=0
+	flash_count=0
+	blind_time=0.0
+	for g in grenades:
+		if is_instance_valid(g.n): g.n.queue_free()
+	grenades.clear()
+	for s in smokes:
+		if is_instance_valid(s.n): s.n.queue_free()
+	smokes.clear()
+	owned={}
+	refill(0)
+	spare=0
+	weapon=0
+	history.clear()
+	elapsed=0
+	best_streak=0
+	streak=0
+	match_duration=420.0
+	remaining=420.0
+	warmup=8.0
+	kick=0
+	cam.fov=75
+	hit=0
+	hurt=-1
+	feed_time=0
+	br_zone_center=Vector2.ZERO
+	br_zone_radius=480.0
+	br_zone_dmg_cd=0.0
+	for i in 20:
+		units[i].team=i
+		units[i].kills=0
+		units[i].deaths=0
+		units[i].weapon=0
+		spawn(i)
+	loading_screen()
+
+func build_br_map():
+	br_loots.clear()
+	if is_instance_valid($Port): $Port.free()
+	var port=Node3D.new()
+	port.name="Port"
+	port.set_meta("is_br",true)
+	add_child(port)
+	var env=Environment.new()
+	env.background_mode=Environment.BG_SKY
+	var sky=Sky.new()
+	sky.sky_material=ProceduralSkyMaterial.new()
+	env.sky=sky
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_SKY
+	env.fog_enabled=true
+	env.fog_light_color=Color("8fb3cf")
+	env.fog_density=0.0022
+	var we=WorldEnvironment.new()
+	we.name="World"
+	we.environment=env
+	port.add_child(we)
+	var sun=DirectionalLight3D.new()
+	sun.name="Sun"
+	sun.rotation_degrees=Vector3(-48,35,0)
+	sun.shadow_enabled=quality!=0
+	port.add_child(sun)
+	var g_body=StaticBody3D.new()
+	g_body.collision_layer=1
+	var g_col=CollisionShape3D.new()
+	var g_shp=BoxShape3D.new()
+	g_shp.size=Vector3(1000,2,1000)
+	g_col.shape=g_shp
+	g_col.position=Vector3(0,-1,0)
+	g_body.add_child(g_col)
+	var g_mesh=MeshInstance3D.new()
+	var gm=BoxMesh.new()
+	gm.size=Vector3(1000,2,1000)
+	var gmat=StandardMaterial3D.new()
+	gmat.albedo_color=Color("3a4f38")
+	gmat.roughness=0.92
+	gm.material=gmat
+	g_mesh.mesh=gm
+	g_mesh.position=Vector3(0,-1,0)
+	g_body.add_child(g_mesh)
+	port.add_child(g_body)
+	var sea=MeshInstance3D.new()
+	var sm=PlaneMesh.new()
+	sm.size=Vector2(2400,2400)
+	var smat=StandardMaterial3D.new()
+	smat.albedo_color=Color("0e3a57")
+	smat.roughness=0.2
+	sm.material=smat
+	sea.mesh=sm
+	sea.position=Vector3(0,-0.6,0)
+	port.add_child(sea)
+	var rng=RandomNumberGenerator.new()
+	rng.seed=br_seed
+	var bmat=StandardMaterial3D.new()
+	bmat.albedo_color=Color("64748b")
+	bmat.roughness=0.85
+	var cmat=StandardMaterial3D.new()
+	cmat.albedo_color=Color("92400e")
+	cmat.roughness=0.8
+	for c_idx in 24:
+		var cx=rng.randf_range(-410,410)
+		var cz=rng.randf_range(-410,410)
+		for p_idx in 4:
+			var bx=cx+rng.randf_range(-18,18)
+			var bz=cz+rng.randf_range(-18,18)
+			var bw=rng.randf_range(4.0,11.0)
+			var bh=rng.randf_range(2.6,7.5)
+			var bd=rng.randf_range(4.0,11.0)
+			var sb=StaticBody3D.new()
+			sb.collision_layer=1
+			sb.position=Vector3(bx,bh*0.5,bz)
+			var cs=CollisionShape3D.new()
+			var bs=BoxShape3D.new()
+			bs.size=Vector3(bw,bh,bd)
+			cs.shape=bs
+			sb.add_child(cs)
+			var mi=MeshInstance3D.new()
+			var bm=BoxMesh.new()
+			bm.size=Vector3(bw,bh,bd)
+			bm.material=bmat if p_idx%2==0 else cmat
+			mi.mesh=bm
+			sb.add_child(mi)
+			port.add_child(sb)
+			if p_idx<2:
+				var lpos=Vector3(bx+(bw*0.5+1.8),0.6,bz)
+				var lkind=rng.randi_range(0,4)
+				var lwep=rng.randi_range(2,11)
+				var l_lbl=GUNS[lwep][0] if lkind==0 else (L("Yelek +50","Armor +50") if lkind==1 else (L("Kask","Helmet") if lkind==2 else (L("Sağlık Kiti +50","Medkit +50") if lkind==3 else L("Bomba Paketi","Grenade Pack"))))
+				var lcol=Color("f5a623" if lkind==0 else ("38bdf8" if lkind in [1,2] else ("4ade80" if lkind==3 else "ff5945")))
+				var lm=MeshInstance3D.new()
+				var lbox=BoxMesh.new()
+				lbox.size=Vector3(0.55,0.35,0.55)
+				var lmat=StandardMaterial3D.new()
+				lmat.albedo_color=lcol
+				lmat.emission_enabled=true
+				lmat.emission=lcol
+				lmat.emission_energy_multiplier=1.4
+				lbox.material=lmat
+				lm.mesh=lbox
+				lm.position=lpos
+				port.add_child(lm)
+				br_loots.append({"pos":lpos,"kind":lkind,"w":lwep,"label":l_lbl,"node":lm,"active":true})
+	br_zone_wall=MeshInstance3D.new()
+	var zmesh=CylinderMesh.new()
+	zmesh.top_radius=1.0
+	zmesh.bottom_radius=1.0
+	zmesh.height=90.0
+	zmesh.radial_segments=48
+	zmesh.cap_top=false
+	zmesh.cap_bottom=false
+	var zmat=StandardMaterial3D.new()
+	zmat.albedo_color=Color("ff443338")
+	zmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	zmat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	zmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	zmesh.material=zmat
+	br_zone_wall.mesh=zmesh
+	br_zone_wall.position=Vector3(0,44,0)
+	br_zone_wall.scale=Vector3(br_zone_radius,1,br_zone_radius)
+	port.add_child(br_zone_wall)
+
+func finish_br():
+	br_mode=false
+	br_active_count=10
+	var alive_n=0
+	for i in 20:
+		if units[i].hp>0: alive_n+=1
+	var won=units[0].hp>0 and alive_n<=1
+	var rank=1 if won else clampi(alive_n+1,2,20)
+	if not logged_user.is_empty():
+		acc_matches+=1
+		acc_xp+=60
+		if won:
+			acc_wins+=1
+			acc_xp+=150
+		save_account()
+	clear("end")
+	panel(320,120,640,460)
+	label(L("#1 ZAFER!","#1 VICTORY!") if won else L("#%d / 20 ELENDİN","#%d / 20 ELIMINATED")%rank,370,164,42,GOLD if won else RED)
+	label(L("Eleme: %d   •   Hayatta Kalma: %02d:%02d","Kills: %d   •   Survived: %02d:%02d")%[units[0].kills,int(elapsed)/60,int(elapsed)%60],370,242,20,"e2e8f0")
+	button(L("Tekrar Eşleş","Matchmake Again"),370,450,250,54,br_matchmaking_menu,true)
+	button(L("Ana Menü","Main Menu"),650,450,250,54,menu)
+
 func open_chat():
 	if not is_instance_valid(chat_input): return
 	chat_open=true
@@ -2962,7 +3303,7 @@ func _unhandled_input(e):
 		if chat_open:
 			if e.keycode==KEY_ESCAPE: close_chat()
 			return
-		if mode in ["info","online","team_select"] and e.keycode==KEY_ESCAPE:
+		if mode in ["info","online","team_select","br_match"] and e.keycode==KEY_ESCAPE:
 			menu()
 			return
 		if mode in ["shop","pause"] and e.keycode in [KEY_ESCAPE,KEY_B]:
@@ -2982,6 +3323,22 @@ func _unhandled_input(e):
 			KEY_3: equip(-1)
 			KEY_4: throw_grenade(0)
 			KEY_5: throw_grenade(1)
+			KEY_E:
+				if br_mode:
+					for lt in br_loots:
+						if lt.active and units[0].b.position.distance_to(lt.pos)<2.8:
+							lt.active=false
+							lt.node.hide()
+							if lt.kind==0:
+								refill(lt.w)
+								spare=lt.w
+								equip(lt.w)
+							elif lt.kind==1: armor=mini(100,armor+50)
+							elif lt.kind==2: helmet=true
+							elif lt.kind==3: units[0].hp=mini(100,units[0].hp+50)
+							elif lt.kind==4:
+								he_count+=1; smoke_count+=1; flash_count+=1
+							break
 			KEY_6: throw_grenade(2)
 			KEY_R: reload_gun()
 	if mode=="play" and not chat_open and e is InputEventMouseMotion and units[0].hp>0:
@@ -3538,6 +3895,12 @@ func _physics_process(d):
 	if mode=="menu":
 		$Vista.position=Vector3(-15+sin(Time.get_ticks_msec()*.00025)*7,14,35) if not selected else Vector3(-12+sin(Time.get_ticks_msec()*.00025)*7,15,20)
 		$Vista.look_at(Vector3(4,2,3))
+	if mode=="br_match" and br_room_id>=9000:
+		br_poll_timer+=d
+		if br_poll_timer>=1.5:
+			br_poll_timer=0.0
+			if is_instance_valid(br_req) and br_req.get_http_client_status()==HTTPClient.STATUS_DISCONNECTED:
+				br_req.request("%s/api/br/status/%d"%[server_url,br_room_id])
 	if not (mode in ["play","pause","shop"]): return
 	if warmup>0:
 		if online_room<0: warmup=maxf(0.0,warmup-d)
@@ -3621,7 +3984,21 @@ func _physics_process(d):
 		if smokes[si].t<=0.0:
 			smokes[si].n.queue_free()
 			smokes.remove_at(si)
-	for i in 10:
+	if br_mode and warmup<=0:
+		br_zone_radius=maxf(25.0,br_zone_radius-d*1.8)
+		if is_instance_valid(br_zone_wall):
+			br_zone_wall.scale=Vector3(br_zone_radius,1,br_zone_radius)
+		br_zone_dmg_cd-=d
+		if br_zone_dmg_cd<=0.0:
+			br_zone_dmg_cd=1.0
+			for zi in br_active_count:
+				var zu=units[zi]
+				if zu.hp>0 and Vector2(zu.b.position.x,zu.b.position.z).distance_to(br_zone_center)>br_zone_radius:
+					zu.hp-=6
+					if zi==0: hurt=.25
+					if zu.hp<=0:
+						zu.hp=0; zu.dead=99999.0; zu.b.hide(); zu.b.collision_layer=0; zu.deaths+=1
+	for i in br_active_count:
 		var u=units[i]
 		u.cd-=d
 		u.flash-=d
@@ -3629,15 +4006,22 @@ func _physics_process(d):
 		if u.kill_lock>0.0: u.kill_lock=maxf(0.0,u.kill_lock-d)
 		if u.dead>0:
 			u.dead-=d
-			if u.dead<=0 and (online_room<0 or i==0): spawn(i)
-		elif i and online_room<0:
+			if not br_mode and u.dead<=0 and (online_room<0 or i==0): spawn(i)
+		elif i and (online_room<0 or (br_mode and not (i in remote_players.values()))):
 			bot(i,d)
 		elif i==0:
 			if mode=="play" and not chat_open: player(d)
 			else:
 				u.b.velocity=Vector3(0,u.b.velocity.y-20*d,0)
 				u.b.move_and_slide()
-		if scores.max()>=match_limit or remaining<=0:
+		if br_mode:
+			var br_alive=0
+			for bi in br_active_count:
+				if units[bi].hp>0: br_alive+=1
+			if units[0].hp<=0 or br_alive<=1 or remaining<=0:
+				finish_br()
+				return
+		elif scores.max()>=match_limit or remaining<=0:
 			finish()
 			return
 	if mode=="play": update_ui()

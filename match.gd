@@ -1384,7 +1384,7 @@ func do_register():
 		profile()
 		return
 	pending_action="register"
-	auth_msg="Render sunucusuna bağlanılıyor..."
+	auth_msg="Hesap oluşturuluyor..."
 	profile()
 	api_req.cancel_request()
 	api_req.request(server_url+"/api/register",["Content-Type: application/json"],HTTPClient.METHOD_POST,JSON.stringify({"username":u,"password":auth_pass}))

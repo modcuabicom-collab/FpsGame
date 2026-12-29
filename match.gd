@@ -1111,6 +1111,25 @@ func menu_icon(kind,x,y,sz,col,parent=$UI):
 				c.draw_colored_polygon(pts,Color(col.substr(0,6)+"33"))
 				pts.append(pts[0])
 				c.draw_polyline(pts,color,2.0,true)
+			"users":
+				c.draw_circle(Vector2(sz*.38,sz*.34),sz*.13,color)
+				c.draw_arc(Vector2(sz*.38,sz*.82),sz*.26,PI*1.1,PI*1.9,14,color,1.8,true)
+				c.draw_circle(Vector2(sz*.68,sz*.38),sz*.1,color)
+				c.draw_arc(Vector2(sz*.68,sz*.82),sz*.2,PI*1.2,PI*1.9,12,color,1.6,true)
+			"crosshair":
+				c.draw_arc(Vector2(m,m),sz*.3,0,TAU,20,color,1.6,true)
+				c.draw_line(Vector2(m,sz*.08),Vector2(m,sz*.32),color,1.6)
+				c.draw_line(Vector2(m,sz*.68),Vector2(m,sz*.92),color,1.6)
+				c.draw_line(Vector2(sz*.08,m),Vector2(sz*.32,m),color,1.6)
+				c.draw_line(Vector2(sz*.68,m),Vector2(sz*.92,m),color,1.6)
+			"clock":
+				c.draw_arc(Vector2(m,m),sz*.38,0,TAU,20,color,1.6,true)
+				c.draw_line(Vector2(m,m),Vector2(m,sz*.26),color,1.6)
+				c.draw_line(Vector2(m,m),Vector2(sz*.72,m),color,1.6)
+			"keyboard":
+				c.draw_rect(Rect2(sz*.1,sz*.26,sz*.8,sz*.48),color,false,1.6)
+				for kx in 4: c.draw_rect(Rect2(sz*(.2+kx*.16),sz*.38,sz*.1,sz*.09),color)
+				c.draw_rect(Rect2(sz*.28,sz*.56,sz*.44,sz*.08),color)
 	)
 	parent.add_child(c)
 	return c
@@ -1197,10 +1216,14 @@ func map_card(i,x,y,w,h):
 	frame.size=Vector2(w,h)
 	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	frame.draw.connect(func():
-		frame.draw_rect(Rect2(Vector2.ZERO,Vector2(w,h)),Color("f5a623" if active else "ffffff40"),false,2.0 if active else 1.0)
+		frame.draw_rect(Rect2(Vector2.ZERO,Vector2(w,h)),Color("22d3ee" if active else "ffffff40"),false,2.5 if active else 1.0)
 	)
 	b.add_child(frame)
-	if active: menu_icon("check",w-24,6,18,"f5a623",b)
+	if active:
+		var cb=panel(0,0,22,22,"22d3ee")
+		cb.reparent(b,false)
+		cb.position=Vector2(w-24,2)
+		menu_icon("check",w-22,4,18,"06101a",b)
 
 func splash():
 	clear("splash")
@@ -1295,24 +1318,39 @@ func menu():
 	ghost_button("Ayarlar",1016,14,112,38,settings,"gear")
 	panel(1134,21,1,22,"ffffff40")
 	ghost_button("Çıkış",1144,14,104,38,get_tree().quit,"power")
-	panel(36,110,3,16,"f5a623")
-	label("TAKIM ÖLÜM MAÇI",48,106,15,"f5a623")
+	label("///",36,105,16,"22d3ee")
+	label("TAKIM ÖLÜM MAÇI",64,106,15,"22d3ee")
 	label(MAPS[selected].to_upper(),34,128,56)
 	label(DESCS[selected],36,200,15,"cbd5e1")
 	mapview(36,236,true)
-	label("5'e 5   •   30 eleme   •   05:00",36,412,18,"e2e8f0")
+	menu_icon("users",36,412,18,"94a3b8")
+	label("5'e 5",60,410,16,"e2e8f0")
+	panel(114,413,1,16,"ffffff33")
+	menu_icon("crosshair",126,412,18,"94a3b8")
+	label("30 eleme",150,410,16,"e2e8f0")
+	panel(236,413,1,16,"ffffff33")
+	menu_icon("clock",248,412,18,"94a3b8")
+	label("05:00",272,410,16,"e2e8f0")
 	for i in 7:
 		map_card(i,32+i*175,534,165,96)
 	if not logged_user.is_empty():
 		menu_icon("dot",32,669,14,"4ade80")
-		label("ONLINE   /   "+player_name.to_upper(),52,667,13,"4ade80")
+		label("ONLINE",52,667,13,"4ade80")
+		panel(114,668,1,16,"ffffff33")
+		label(player_name.to_upper(),126,667,13,"e2e8f0")
 	else:
-		menu_icon("dot",32,669,14,"ff6355")
-		label("ÜYE GİRİŞİ YAPILMADI   /   ÇEVRİMDIŞI",52,667,13,"94a3b8")
-	ghost_button("Rakipler   /   "+["Kolay","Normal","Zor"][difficulty],460,656,200,40,cycle)
-	panel(672,665,1,22,"ffffff33")
-	ghost_button("Kontroller",684,656,136,40,controls)
-	button("MAÇA BAŞLA     ›",958,652,290,50,start,true)
+		menu_icon("dot",32,669,14,"ef4444")
+		label("ÇEVRİMDIŞI",52,667,13,"e2e8f0")
+		panel(136,668,1,16,"ffffff33")
+		label("Üye girişi yapılmadı",148,667,13,"94a3b8")
+	panel(346,665,1,22,"ffffff26")
+	menu_icon("users",374,667,18,"94a3b8")
+	label("Rakipler",398,665,15,"cbd5e1")
+	var diff_btn=button(["Kolay   ⌄","Normal   ⌄","Zor   ⌄"][difficulty],474,658,128,36,cycle)
+	diff_btn.add_theme_font_size_override("font_size",15)
+	panel(624,665,1,22,"ffffff26")
+	ghost_button("Kontroller",646,656,144,40,controls,"keyboard")
+	button("MAÇA BAŞLA   »",958,652,290,50,start,true)
 
 func styled_input(x,y,w,h,val,placeholder,secret=false):
 	var le=LineEdit.new()

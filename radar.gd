@@ -39,3 +39,9 @@ func _draw():
             elif u.team==game.units[0].team or u.flash>-.65:
                 draw_circle(pos,3,Color("50d8ff" if u.team==0 else "ff5945"))
     draw_rect(Rect2(Vector2.ZERO,size),Color("ffffff2c" if full else "728595"),false,1)
+    if full:
+        var cc=Color("38bdf8")
+        var cl=14.0
+        for pt in [[Vector2.ZERO,Vector2(1,1)],[Vector2(size.x,0),Vector2(-1,1)],[Vector2(0,size.y),Vector2(1,-1)],[size,Vector2(-1,-1)]]:
+            draw_line(pt[0],pt[0]+Vector2(pt[1].x*cl,0),cc,2.2)
+            draw_line(pt[0],pt[0]+Vector2(0,pt[1].y*cl),cc,2.2)

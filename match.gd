@@ -591,8 +591,13 @@ func fire(i,origin,dir,w):
 		var j=result.collider.get_meta("idx")
 		var v=units[j]
 		if v.team==u.team or v.shield>0 or v.hp<=0: continue
-		var head=result.position.y-v.b.position.y>1.51
-		var dmg=roundi(spec[2]*(1.7 if head else 1.)*(1. if not i else .74))
+		var hit_y=result.position.y-v.b.position.y
+		var head=hit_y>1.51
+		var limb=hit_y<0.88
+		var hit_dist=origin.distance_to(result.position)
+		var falloff=1.0 if w in [7,9] else (clampf(1.0-maxf(0.0,hit_dist-8.0)/22.0,0.35,1.0) if w==4 else clampf(1.0-maxf(0.0,hit_dist-18.0)/75.0,0.55,1.0))
+		var zone_mult=1.85 if head else (0.72 if limb else 1.0)
+		var dmg=maxi(1,roundi(spec[2]*zone_mult*falloff*(1. if not i else .74)))
 		v.hp-=dmg
 		if i==0:
 			hit=.16
@@ -602,15 +607,16 @@ func fire(i,origin,dir,w):
 						ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":dmg,"hs":head,"w":w,"from_name":player_name}))
 						break
 		if j==0:
-			if not head and armor>0:
+			if not head and not limb and armor>0:
 				var abs_d=mini(armor,roundi(dmg*.45))
 				armor-=abs_d
 				dmg-=abs_d
 				v.hp+=abs_d
 			elif head and helmet:
-				var red_d=roundi(spec[2]*(1.7-1.1)*(1. if not i else .74))
+				var red_d=roundi(spec[2]*(1.85-1.15)*falloff*(1. if not i else .74))
 				v.hp+=red_d
 			hurt=.22
+			kick=maxf(kick,.055)
 			var incoming=v.b.basis.inverse()*(u.b.position-v.b.position)
 			damage_dir=atan2(incoming.x,-incoming.z)
 			last_attacker=NAMES[i]+"   /   "+spec[0]
@@ -2117,7 +2123,14 @@ func play():
 		gi.draw.connect(func():
 			var gw=int(gi.get_meta("w",0))
 			var col=Color("e2e8f0")
-			if gw<=1:
+			if gw==-2:
+				gi.draw_circle(Vector2(24,11),7,Color("5a6e4c"))
+				gi.draw_rect(Rect2(21,2,6,3),col)
+				gi.draw_arc(Vector2(29,5),2.5,0,TAU,10,Color(GOLD),1.4,true)
+			elif gw==-1:
+				gi.draw_rect(Rect2(10,9,10,4),Color("334155"))
+				gi.draw_rect(Rect2(20,8,18,5),col)
+			elif gw<=1:
 				gi.draw_rect(Rect2(12,4,20,5),col)
 				gi.draw_rect(Rect2(12,9,6,8),col)
 			elif gw<=3:
@@ -2876,7 +2889,7 @@ func _physics_process(d):
 									if str(pkt.get("target",""))==my_ws_uid and units[0].hp>0 and units[0].shield<=0.0:
 										var dmg=int(pkt.get("dmg",0))
 										var hw=int(pkt.get("w",0))
-										var wname="Bıçak" if hw==-1 else GUNS[clampi(hw,0,GUNS.size()-1)][0]
+										var wname="El Bombası" if hw==-2 else ("Bıçak" if hw==-1 else GUNS[clampi(hw,0,GUNS.size()-1)][0])
 										var aname=str(pkt.get("from_name",NAMES[rslot]))
 										if not bool(pkt.get("hs",false)) and armor>0:
 											var ad=mini(armor,roundi(dmg*.45))
@@ -3045,11 +3058,15 @@ func _physics_process(d):
 							if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 								for rk in remote_players:
 									if int(remote_players[rk])==tj:
-										ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":gdmg,"hs":false,"w":0,"from_name":player_name}))
+										ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":gdmg,"hs":false,"w":-2,"from_name":player_name}))
 										break
 							if tv.hp<=0:
 								tv.hp=0; tv.dead=3.; tv.kill_lock=2.5; tv.b.hide(); tv.b.collision_layer=0
 								tv.deaths+=1; units[0].kills+=1; scores[units[0].team]+=1
+								feed=NAMES[0]+"   /   El Bombası   /   "+NAMES[tj]
+								feed_time=3.0
+								history.push_front({"t":elapsed+4.0,"killer":NAMES[0],"kt":units[0].team,"w":-2,"victim":NAMES[tj],"vt":tv.team,"hs":false})
+								if history.size()>3: history.pop_back()
 								funds+=400; streak+=1; best_streak=maxi(best_streak,streak)
 								if not logged_user.is_empty(): acc_kills+=1; acc_xp+=25
 			elif g.type==1:

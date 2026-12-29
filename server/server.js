@@ -206,70 +206,6 @@ app.post("/api/rooms", (req, res) => {
   res.json({ ok: true, room: { ...room, players: `0 / ${maxPlayers}` } });
 });
 
-// Battle Royale 1km2 Otomatik Eşleştirme Havuzu
-const brRooms = [];
-let nextBrId = 9000;
-
-app.post("/api/br/matchmake", (req, res) => {
-  if (!db.config.onlineEnabled) {
-    return res.status(403).json({ error: db.config.closeReason || "Online mod yönetici tarafından kapatıldı." });
-  }
-  const now = Date.now();
-  let room = brRooms.find((r) => r.status === "waiting" && countInRoom(r.id) < 20 && now < r.roundStartAt);
-  if (!room) {
-    const id = nextBrId++;
-    room = {
-      id,
-      name: `Battle Royale 1km² #${id - 8999}`,
-      map: 0,
-      maxPlayers: 20,
-      zoneSeed: Math.floor(Math.random() * 100000),
-      createdAt: now,
-      roundStartAt: now + 12000,
-      status: "waiting"
-    };
-    brRooms.unshift(room);
-    if (brRooms.length > 10) brRooms.pop();
-  }
-  res.json({
-    ok: true,
-    room: {
-      id: room.id,
-      name: room.name,
-      maxPlayers: room.maxPlayers,
-      zoneSeed: room.zoneSeed,
-      playersCount: countInRoom(room.id),
-      countdownSec: Math.max(0, Math.ceil((room.roundStartAt - now) / 1000))
-    }
-  });
-});
-
-app.get("/api/br/status/:id", (req, res) => {
-  const id = Number(req.params.id);
-  const room = brRooms.find((r) => r.id === id);
-  if (!room) return res.status(404).json({ error: "BR odası bulunamadı." });
-  const now = Date.now();
-  if (now >= room.roundStartAt && room.status === "waiting") room.status = "active";
-  const players = [];
-  const seen = new Set();
-  for (const info of clients.values()) {
-    if (info.serverId === id && !seen.has(info.user)) {
-      seen.add(info.user);
-      players.push(info.name || info.user);
-    }
-  }
-  res.json({
-    ok: true,
-    id: room.id,
-    playersCount: players.length,
-    maxPlayers: room.maxPlayers,
-    players,
-    countdownSec: Math.max(0, Math.ceil((room.roundStartAt - now) / 1000)),
-    started: now >= room.roundStartAt,
-    zoneSeed: room.zoneSeed
-  });
-});
-
 function getRoomRoster(roomId) {
   const room = SERVERS.find((s) => s.id === roomId) || customRooms.find((r) => r.id === roomId);
   const maxPlayers = room ? (room.maxPlayers || 10) : 10;
@@ -686,25 +622,20 @@ wss.on("connection", (ws, req) => {
   }
 
   if (serverId >= 0) {
-    const isBR = serverId >= 9000;
-    const room = isBR
-      ? brRooms.find((r) => r.id === serverId)
-      : (SERVERS.find((s) => s.id === serverId) || customRooms.find((r) => r.id === serverId));
+    const room = SERVERS.find((s) => s.id === serverId) || customRooms.find((r) => r.id === serverId);
     if (room) {
       const now = Date.now();
-      const dur = room.durationSec || (isBR ? 420 : 300);
-      if (!isBR && (!room.roundStartAt || countInRoom(serverId) <= 1 || now - room.roundStartAt > (dur + 20) * 1000)) {
+      const dur = room.durationSec || 300;
+      if (!room.roundStartAt || countInRoom(serverId) <= 1 || now - room.roundStartAt > (dur + 20) * 1000) {
         room.roundStartAt = now;
       }
       ws.send(JSON.stringify({
         type: "room_sync",
         now,
         roundStartAt: room.roundStartAt,
-        maxPlayers: room.maxPlayers || (isBR ? 20 : 10),
+        maxPlayers: room.maxPlayers || 10,
         targetKills: room.targetKills || 30,
-        durationSec: dur,
-        isBR,
-        zoneSeed: room.zoneSeed || 1337
+        durationSec: dur
       }));
     }
   }

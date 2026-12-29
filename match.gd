@@ -392,7 +392,9 @@ func spawn(i):
 	if i==0:
 		last_killer_idx=-1
 		buy_timer=15.0
+		cam.position.y=1.62
 		cam.rotation=Vector3.ZERO
+		cam.fov=zoom
 		for w in owned: refill(w)
 		equip(weapon)
 
@@ -3732,6 +3734,8 @@ func _physics_process(d):
 		trigger_announce(L("SON 30 SANİYE!","FINAL 30 SECONDS!"),GOLD)
 	if units[0].dead>1.0 and last_killer_idx>=0 and last_killer_idx<units.size() and mode=="play":
 		var kp=units[last_killer_idx].b.position+Vector3.UP*1.4
+		cam.position.y=lerpf(cam.position.y,0.75,minf(1.0,d*6.0))
+		cam.fov=lerpf(cam.fov,52.0,minf(1.0,d*5.0))
 		if cam.global_position.distance_to(kp)>0.5:
 			cam.look_at(kp,Vector3.UP)
 	for i in 10:

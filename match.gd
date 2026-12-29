@@ -145,23 +145,64 @@ var shots=[]
 var elapsed=0.0
 var meshes={}
 var mats={}
+var pbr_tex={}
 
-func block(parent,k,p,size):
+func get_pbr(p):
+	if not pbr_tex.has(p):
+		pbr_tex[p]=load(p)
+	return pbr_tex[p]
+
+func block(parent,k,p,size,kind="metal"):
 	var n=MeshInstance3D.new()
 	if not meshes.has(size):
 		var m=BoxMesh.new()
 		m.size=size
 		meshes[size]=m
-	if not mats.has(k):
+	var mkey=k+"_"+kind
+	if not mats.has(mkey):
 		var mat=StandardMaterial3D.new()
 		mat.albedo_color=Color(k)
-		mat.metallic=.28
 		if k==GOLD:
 			mat.emission_enabled=true
 			mat.emission=Color(GOLD)*2
-		mats[k]=mat
+		elif kind=="visor":
+			mat.metallic=0.92
+			mat.roughness=0.12
+			mat.emission_enabled=true
+			mat.emission=Color(k)*0.35
+		elif kind=="cloth":
+			mat.metallic=0.05
+			mat.roughness=0.88
+			mat.normal_enabled=true
+			mat.normal_texture=get_pbr("res://Port/tex/pave_normal.png")
+			mat.normal_scale=0.55
+			mat.roughness_texture=get_pbr("res://Port/tex/pave_rough.png")
+			mat.uv1_triplanar=true
+			mat.uv1_scale=Vector3(3.2,3.2,3.2)
+		elif kind=="armor":
+			mat.metallic=0.38
+			mat.roughness=0.56
+			mat.normal_enabled=true
+			mat.normal_texture=get_pbr("res://Port/tex/metal_normal.png")
+			mat.normal_scale=0.65
+			mat.roughness_texture=get_pbr("res://Port/tex/metal_rough.png")
+			mat.uv1_triplanar=true
+			mat.uv1_scale=Vector3(2.4,2.4,2.4)
+			mat.rim_enabled=true
+			mat.rim=0.25
+			mat.rim_tint=0.35
+		else:
+			mat.metallic=0.58
+			mat.roughness=0.38
+			mat.normal_enabled=true
+			mat.normal_texture=get_pbr("res://Port/tex/metal_normal.png")
+			mat.normal_scale=0.75
+			mat.roughness_texture=get_pbr("res://Port/tex/metal_rough.png")
+			mat.uv1_triplanar=true
+			mat.uv1_scale=Vector3(3.0,3.0,3.0)
+		mats[mkey]=mat
 	n.mesh=meshes[size]
-	n.material_override=mats[k]
+	n.material_override=mats[mkey]
 	parent.add_child(n)
 	n.position=p
 	return n
@@ -226,21 +267,21 @@ func soldier(i):
 	var w=0 if i==0 else [2,5,6,4,5,3,6,7,2][i-1]
 	var rifle
 	if i:
-		block(b,c,Vector3(0,1.15,0),Vector3(.53,.66,.34))
-		block(b,"223042",Vector3(0,1.14,0),Vector3(.46,.48,.43))
-		block(b,"17212c",Vector3(0,1.63,0),Vector3(.36,.37,.34))
-		block(b,c,Vector3(0,1.82,0),Vector3(.41,.18,.4))
-		block(b,"9dd9d8",Vector3(0,1.66,-.18),Vector3(.32,.09,.04))
+		block(b,c,Vector3(0,1.15,0),Vector3(.53,.66,.34),"cloth")
+		block(b,"223042",Vector3(0,1.14,0),Vector3(.46,.48,.43),"armor")
+		block(b,"17212c",Vector3(0,1.63,0),Vector3(.36,.37,.34),"cloth")
+		block(b,c,Vector3(0,1.82,0),Vector3(.41,.18,.4),"armor")
+		block(b,"9dd9d8",Vector3(0,1.66,-.18),Vector3(.32,.09,.04),"visor")
 		for s in [-1,1]:
 			var pivot=Node3D.new()
 			b.add_child(pivot)
 			pivot.position=Vector3(.144*s,.86,0)
 			legs.append(pivot)
-			block(pivot,"354355",Vector3(0,-.38,0),Vector3(.225,.77,.26))
-			block(pivot,"14202d",Vector3(0,-.74,-.045),Vector3(.24,.21,.36))
-			block(b,c,Vector3(.31*s,1.32,-.12),Vector3(.16,.2,.45)).rotation.x=-.38
-			block(b,"263441",Vector3(.19*s,1.24,-.39),Vector3(.17,.15,.42)).rotation.y=s*.66
-			block(b,"425365",Vector3(.12*s,1.05,-.235),Vector3(.18,.19,.09))
+			block(pivot,"354355",Vector3(0,-.38,0),Vector3(.225,.77,.26),"cloth")
+			block(pivot,"14202d",Vector3(0,-.74,-.045),Vector3(.24,.21,.36),"metal")
+			block(b,c,Vector3(.31*s,1.32,-.12),Vector3(.16,.2,.45),"cloth").rotation.x=-.38
+			block(b,"263441",Vector3(.19*s,1.24,-.39),Vector3(.17,.15,.42),"cloth").rotation.y=s*.66
+			block(b,"425365",Vector3(.12*s,1.05,-.235),Vector3(.18,.19,.09),"armor")
 		rifle=model(b,w)
 		rifle.position=Vector3(.06,1.35,-.41)
 	else:

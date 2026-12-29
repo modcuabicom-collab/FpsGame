@@ -2485,42 +2485,77 @@ func spawn_fx(pos,kind):
 	p.one_shot=true
 	p.explosiveness=0.95
 	if kind==0:
-		p.amount=44
-		p.lifetime=0.75
+		# 1. Ates topu cekirdegi
+		p.amount=64
+		p.lifetime=0.65
 		pm.direction=Vector3.UP
 		pm.spread=180.0
-		pm.initial_velocity_min=6.0
-		pm.initial_velocity_max=16.0
-		pm.gravity=Vector3(0,-10.0,0)
-		pm.scale_min=0.4
-		pm.scale_max=1.3
-		mat.albedo_color=Color("ff8c24")
+		pm.initial_velocity_min=4.0
+		pm.initial_velocity_max=13.0
+		pm.gravity=Vector3(0,-4.0,0)
+		pm.scale_min=0.8
+		pm.scale_max=2.4
+		mat.albedo_color=Color("ffaa33")
 		mat.emission_enabled=true
-		mat.emission=Color("ff5500")*3.0
-		mesh.radius=0.14
-		mesh.height=0.28
+		mat.emission=Color("ff5500")*4.5
+		mesh.radius=0.22
+		mesh.height=0.44
+		# 2. Hizli kivilcim & sarapnel parcaciklari
+		var spk=GPUParticles3D.new()
+		var spm=ParticleProcessMaterial.new()
+		var smesh=BoxMesh.new()
+		var smat=StandardMaterial3D.new()
+		spk.one_shot=true
+		spk.explosiveness=1.0
+		spk.amount=75
+		spk.lifetime=0.85
+		spm.particle_flag_align_y=true
+		spm.direction=Vector3.UP
+		spm.spread=180.0
+		spm.initial_velocity_min=14.0
+		spm.initial_velocity_max=28.0
+		spm.gravity=Vector3(0,-16.0,0)
+		smat.albedo_color=Color("ffd166")
+		smat.emission_enabled=true
+		smat.emission=Color("ff9900")*5.0
+		smesh.size=Vector3(0.05,0.36,0.05)
+		smesh.material=smat
+		spk.process_material=spm
+		spk.draw_pass_1=smesh
+		spk.emitting=true
+		root.add_child(spk)
+		# 3. Yogun yukselen duman bulutu
 		var dp=GPUParticles3D.new()
 		var dpm=ParticleProcessMaterial.new()
 		var dm=SphereMesh.new()
 		var dmat=StandardMaterial3D.new()
 		dp.one_shot=true
-		dp.explosiveness=0.9
-		dp.amount=20
-		dp.lifetime=1.4
+		dp.explosiveness=0.88
+		dp.amount=36
+		dp.lifetime=2.0
 		dpm.direction=Vector3.UP
-		dpm.spread=120.0
-		dpm.initial_velocity_min=2.0
-		dpm.initial_velocity_max=6.0
-		dpm.gravity=Vector3(0,1.5,0)
+		dpm.spread=110.0
+		dpm.initial_velocity_min=2.5
+		dpm.initial_velocity_max=7.5
+		dpm.gravity=Vector3(0,2.2,0)
 		dmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		dmat.albedo_color=Color(0.22,0.24,0.27,0.75)
-		dm.radius=0.45
-		dm.height=0.9
+		dmat.albedo_color=Color(0.18,0.2,0.23,0.82)
+		dm.radius=0.65
+		dm.height=1.3
 		dm.material=dmat
 		dp.process_material=dpm
 		dp.draw_pass_1=dm
 		dp.emitting=true
 		root.add_child(dp)
+		# 4. Anlik patlama isigi
+		var fl=OmniLight3D.new()
+		fl.light_color=Color("ff8822")
+		fl.light_energy=6.5
+		fl.omni_range=12.0
+		root.add_child(fl)
+		get_tree().create_timer(0.18).timeout.connect(func():
+			if is_instance_valid(fl): fl.hide()
+		)
 	else:
 		p.amount=34
 		p.lifetime=0.45

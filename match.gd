@@ -116,6 +116,15 @@ var ch_gap=7
 var ch_dot=true
 var lang:String="tr"
 var lang_menu_open:bool=false
+const SKINS=[["Standart",1,""],["Karbon",1,"1c222b"],["Neon Turkuaz",2,"06b6d4"],["Kızıl Ateş",3,"dc2626"],["Altın",5,"f5a623"]]
+var selected_skin=0
+var tracers=[]
+var shells=[]
+var last_killer_idx=-1
+var first_blood_done=false
+var thirty_sec_done=false
+var announce_timer=0.0
+var announce_player:AudioStreamPlayer
 var menu_music_enabled:bool=true
 var bgm_player:AudioStreamPlayer
 
@@ -260,7 +269,7 @@ func block(parent,k,p,size,kind="metal"):
 	n.position=p
 	return n
 
-func model(parent,w):
+func model(parent,w,skin_idx=-1):
 	var root=Node3D.new()
 	parent.add_child(root)
 	if w==-1:
@@ -271,8 +280,11 @@ func model(parent,w):
 		kf.name="Flash"
 		kf.hide()
 		return root
+	var sk=selected_skin if skin_idx<0 and (parent==cam or (units.size()>0 and parent==units[0].b)) else maxi(0,skin_idx)
 	var l=GUNS[w][8]
 	var c=["364454","c4b898","354c56","345073","945737","415658","a45a35","647754","8a7944","40636a","2d3d4a","2b475c"][w]
+	if sk>0 and sk<SKINS.size() and not SKINS[sk][2].is_empty():
+		c=SKINS[sk][2]
 	block(root,c,Vector3(0,0,-l*.36),Vector3(.074,.093,l*.72))
 	block(root,"192432",Vector3(0,.051,-l*.36),Vector3(.069,.025,l*.71))
 	block(root,"202635",Vector3(0,0,-l*.85),Vector3(.042,.042,l*.32))
@@ -379,6 +391,7 @@ func spawn(i):
 	u.target=-1
 	u.flash=-1
 	if i==0:
+		last_killer_idx=-1
 		buy_timer=15.0
 		cam.rotation=Vector3.ZERO
 		for w in owned: refill(w)
@@ -413,6 +426,7 @@ func _ready():
 	$Vista.look_at(Vector3(4,2,3))
 	load_settings()
 	setup_bgm()
+	setup_announce()
 	routes()
 	for i in 10: soldier(i)
 	for i in 10: spawn(i)
@@ -511,6 +525,16 @@ func start():
 	if is_instance_valid(bgm_player) and bgm_player.playing: bgm_player.stop()
 	scores=[0,0]
 	funds=500
+	last_killer_idx=-1
+	first_blood_done=false
+	thirty_sec_done=false
+	announce_timer=0.0
+	for tr in tracers:
+		if is_instance_valid(tr.n): tr.n.queue_free()
+	tracers.clear()
+	for sh in shells:
+		if is_instance_valid(sh.n): sh.n.queue_free()
+	shells.clear()
 	armor=0
 	helmet=false
 	he_count=0
@@ -630,6 +654,7 @@ func fire(i,origin,dir,w):
 	if i==0:
 		owned[w][0]-=1
 		kick=.085
+		spawn_shell(origin+cam.global_basis.x*0.16-cam.global_basis.y*0.09+dir*0.35,cam.global_basis.x,cam.global_basis.y)
 		if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 			ws_peer.send_text(JSON.stringify({"type":"relay","kind":"fire","ox":origin.x,"oy":origin.y,"oz":origin.z,"dx":dir.x,"dy":dir.y,"dz":dir.z,"w":w}))
 	else:
@@ -644,6 +669,9 @@ func fire(i,origin,dir,w):
 		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): spread*=.52
 		var aim=dir+Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1))*spread
 		var result=ray(u.b,origin,origin+aim*130)
+		var end_p=result.position if not result.is_empty() else origin+aim*85.0
+		var start_p=(origin+dir*0.6+cam.global_basis.x*0.13-cam.global_basis.y*0.07) if i==0 else (origin+dir*0.55)
+		spawn_tracer(start_p,end_p)
 		if result.is_empty() or not result.collider.has_meta("idx"): continue
 		var j=result.collider.get_meta("idx")
 		var v=units[j]
@@ -691,13 +719,19 @@ func fire(i,origin,dir,w):
 			feed_time=3.
 			history.push_front({"t":elapsed+4.,"killer":NAMES[i],"kt":u.team,"w":w,"victim":NAMES[j],"vt":v.team,"hs":head})
 			if history.size()>3: history.pop_back()
+			if not first_blood_done:
+				first_blood_done=true
+				trigger_announce(L("İLK KAN!   •   ","FIRST BLOOD!   •   ")+NAMES[i],"ff5945")
 			if j==0:
+				last_killer_idx=i
 				streak=0
 				if not logged_user.is_empty(): acc_deaths+=1
 			if i==0:
 				funds+=400
 				streak+=1
 				best_streak=maxi(best_streak,streak)
+				if streak==3: trigger_announce(L("3'LÜ SERİ!   •   DURDURULAMAZ","TRIPLE STREAK!   •   UNSTOPPABLE"),GOLD)
+				elif streak==5: trigger_announce(L("5'Lİ SERİ!   •   EFSANEVİ","5X STREAK!   •   LEGENDARY"),"22d3ee")
 				if not logged_user.is_empty():
 					acc_kills+=1
 					acc_xp+=25
@@ -854,6 +888,7 @@ func load_settings():
 	lang=str(cfg.get_value("settings","lang","tr"))
 	if lang!="en": lang="tr"
 	menu_music_enabled=bool(cfg.get_value("settings","menu_music",true))
+	selected_skin=clampi(int(cfg.get_value("settings","skin",0)),0,SKINS.size()-1)
 	accounts.load("user://accounts.cfg")
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
@@ -877,6 +912,7 @@ func apply_settings():
 	cfg.set_value("settings","zoom",zoom)
 	cfg.set_value("settings","lang",lang)
 	cfg.set_value("settings","menu_music",menu_music_enabled)
+	cfg.set_value("settings","skin",selected_skin)
 	update_bgm()
 	cfg.set_value("settings","level",difficulty)
 	cfg.set_value("settings","quality",quality)
@@ -981,6 +1017,68 @@ func update_bgm():
 		if not bgm_player.playing: bgm_player.play()
 	else:
 		if bgm_player.playing: bgm_player.stop()
+
+func setup_announce():
+	announce_player=AudioStreamPlayer.new()
+	add_child(announce_player)
+	var st=AudioStreamWAV.new()
+	st.format=AudioStreamWAV.FORMAT_16_BITS
+	st.mix_rate=22050
+	var data=PackedByteArray()
+	var n=7700
+	data.resize(n*2)
+	for j in n:
+		var t=float(j)/22050.0
+		var freq=660.0 if t<0.13 else 880.0
+		var env=sin(PI*minf(1.0,t/0.35))*(1.0-t/0.35)
+		data.encode_s16(j*2,clampi(roundi(sin(TAU*freq*t)*env*12000.0),-32768,32767))
+	st.data=data
+	announce_player.stream=st
+	announce_player.volume_db=-6.0
+
+func trigger_announce(txt:String,col:String=GOLD):
+	announce_timer=2.8
+	if is_instance_valid(announce_player): announce_player.play()
+	if hud.has("announce") and is_instance_valid(hud.announce):
+		hud.announce.text=txt
+		hud.announce.add_theme_color_override("font_color",Color(col))
+		hud.announce.show()
+
+func spawn_tracer(from_p:Vector3,to_p:Vector3):
+	if not is_instance_valid($Port): return
+	var dist=from_p.distance_to(to_p)
+	if dist<0.5: return
+	var mi=MeshInstance3D.new()
+	var bm=BoxMesh.new()
+	bm.size=Vector3(0.018,0.018,dist)
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=Color("ffe066")
+	mat.emission_enabled=true
+	mat.emission=Color("ffaa00")
+	mat.emission_energy_multiplier=2.2
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.material=mat
+	mi.mesh=bm
+	$Port.add_child(mi)
+	mi.global_position=(from_p+to_p)*0.5
+	mi.look_at(to_p,Vector3.UP)
+	tracers.append({"n":mi,"t":0.065})
+
+func spawn_shell(pos:Vector3,right_v:Vector3,up_v:Vector3):
+	if not is_instance_valid($Port): return
+	var mi=MeshInstance3D.new()
+	var bm=BoxMesh.new()
+	bm.size=Vector3(0.014,0.014,0.038)
+	var mat=StandardMaterial3D.new()
+	mat.albedo_color=Color("eab308")
+	mat.metallic=0.85
+	mat.roughness=0.25
+	bm.material=mat
+	mi.mesh=bm
+	$Port.add_child(mi)
+	mi.global_position=pos
+	var vel=right_v*randf_range(1.6,2.4)+up_v*randf_range(1.2,1.9)
+	shells.append({"n":mi,"vel":vel,"t":0.65})
 
 func setup_voice():
 	var bus_idx=AudioServer.bus_count
@@ -2565,8 +2663,22 @@ func shop():
 	gear_btn("FLAŞ","200 ₺",828,530,180,62,"flash",buy_gear.bind("flash"),not at_base or funds<200 or flash_count>=2)
 	var cw=maxi(0,weapon)
 	gear_btn("MERMİ","100 ₺",1018,530,192,62,"ammo",restock,not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4)
-	label("1 Tabanca   •   2 Silah   •   3 Bıçak   •   4 Bomba   •   5 Sis   •   6 Flaş",68,622,15,"cbd5e1")
-	button("OYUNA DÖN   [ B ]  ›",892,610,318,56,play,true)
+	var p_lv=maxi(1,int(acc_xp/250)+1)
+	label(L("SİLAH SKİNİ (Lv.%d):","WEAPON SKIN (Lv.%d):")%p_lv,68,602,13,"94a3b8")
+	for sk in SKINS.size():
+		var req_lv=int(SKINS[sk][1])
+		var unlocked=p_lv>=req_lv
+		var sk_lbl=SKINS[sk][0] if unlocked else "%s (Lv.%d)"%[SKINS[sk][0],req_lv]
+		var sb=button(sk_lbl,68+sk*158,626,150,36,func():
+			if not unlocked: return
+			selected_skin=sk
+			apply_settings()
+			equip(weapon)
+			shop()
+		,selected_skin==sk)
+		sb.disabled=not unlocked
+		sb.add_theme_font_size_override("font_size",13)
+	button(L("OYUNA DÖN   [ B ]  ›","RETURN   [ B ]  ›"),892,610,318,56,play,true)
 
 func buy_gear(kind):
 	if not can_buy(): return
@@ -2706,6 +2818,10 @@ func play():
 	hud.msg=label("",0,454,20,GOLD)
 	hud.msg.size.x=1280
 	hud.msg.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.announce=label("",0,136,28,GOLD)
+	hud.announce.size.x=1280
+	hud.announce.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hud.announce.hide()
 	hud.countdown_title=label("MAÇ BAŞLIYOR",0,212,18,"e2e8f0")
 	hud.countdown_title.size.x=1280
 	hud.countdown_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -2833,7 +2949,7 @@ func update_ui():
 	hud.countdown.visible=warmup>0
 	if warmup>0:
 		hud.countdown.text=str(ceili(warmup))
-	elif u.dead>0: hud.msg.text="%s   •   YENİDEN DOĞUŞ    %.1f"%[last_attacker,u.dead]
+	elif u.dead>0: hud.msg.text=("%s (%s)   •   YENİDEN DOĞUŞ %.1f"%[L("ÖLDÜREN","KILLER"),NAMES[last_killer_idx],u.dead]) if u.dead>1.0 and last_killer_idx>=0 else ("%s   •   YENİDEN DOĞUŞ    %.1f"%[last_attacker,u.dead])
 	elif reload_time>0: hud.msg.text="ŞARJÖR DEĞİŞİYOR    %.1f"%reload_time
 	elif weapon>=0 and owned[weapon][0]==0: hud.msg.text="[ R ]  ŞARJÖR" if owned[weapon][1] else "[ B ]   MERMİ AL"
 	elif u.shield>0: hud.msg.text="KORUMA    %.1f"%u.shield
@@ -3436,6 +3552,10 @@ func _physics_process(d):
 										if units[0].hp<=0:
 											units[0].hp=0
 											units[0].dead=3.0
+											last_killer_idx=rslot
+											if not first_blood_done:
+												first_blood_done=true
+												trigger_announce(L("İLK KAN!   •   ","FIRST BLOOD!   •   ")+aname,"ff5945")
 											units[0].b.hide()
 											units[0].b.collision_layer=0
 											units[0].deaths+=1
@@ -3621,6 +3741,31 @@ func _physics_process(d):
 		if smokes[si].t<=0.0:
 			smokes[si].n.queue_free()
 			smokes.remove_at(si)
+	for ti in range(tracers.size()-1,-1,-1):
+		tracers[ti].t-=d
+		if tracers[ti].t<=0.0:
+			if is_instance_valid(tracers[ti].n): tracers[ti].n.queue_free()
+			tracers.remove_at(ti)
+	for shi in range(shells.size()-1,-1,-1):
+		shells[shi].t-=d
+		if shells[shi].t<=0.0 or not is_instance_valid(shells[shi].n):
+			if is_instance_valid(shells[shi].n): shells[shi].n.queue_free()
+			shells.remove_at(shi)
+		else:
+			shells[shi].vel.y-=14.0*d
+			shells[shi].n.global_position+=shells[shi].vel*d
+			shells[shi].n.rotate_x(d*14.0)
+	if announce_timer>0.0:
+		announce_timer-=d
+		if announce_timer<=0.0 and hud.has("announce") and is_instance_valid(hud.announce):
+			hud.announce.hide()
+	if not thirty_sec_done and warmup<=0.0 and remaining<=30.0 and remaining>0.0:
+		thirty_sec_done=true
+		trigger_announce(L("SON 30 SANİYE!","FINAL 30 SECONDS!"),GOLD)
+	if units[0].dead>1.0 and last_killer_idx>=0 and last_killer_idx<units.size() and mode=="play":
+		var kp=units[last_killer_idx].b.position+Vector3.UP*1.4
+		if cam.global_position.distance_to(kp)>0.5:
+			cam.look_at(kp,Vector3.UP)
 	for i in 10:
 		var u=units[i]
 		u.cd-=d

@@ -331,7 +331,7 @@ func soldier(i):
 	var team=int(i>=5)
 	var c=BLUE if team==0 else RED
 	var legs=[]
-	var w=0 if i==0 else [2,5,6,4,5,3,6,7,2][i-1]
+	var w=0 if i==0 else [2,5,6,4,5,3,6,7,2][(i-1)%9]
 	var rifle
 	if i:
 		block(b,c,Vector3(0,1.15,0),Vector3(.53,.66,.34),"cloth")

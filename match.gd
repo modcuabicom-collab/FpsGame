@@ -935,6 +935,13 @@ func setup_voice():
 	AudioServer.add_bus(bus_idx)
 	AudioServer.set_bus_name(bus_idx,"MicBus")
 	AudioServer.set_bus_mute(bus_idx,true)
+	mic_capture=AudioEffectCapture.new()
+	mic_capture.buffer_length=0.5
+	AudioServer.add_bus_effect(bus_idx,mic_capture)
+	mic_player=AudioStreamPlayer.new()
+	mic_player.stream=AudioStreamMicrophone.new()
+	mic_player.bus="MicBus"
+	add_child(mic_player)
 
 func fetch_updates():
 	if not is_instance_valid(updates_req): return
@@ -947,13 +954,6 @@ func _on_updates_done(result,code,_h,body):
 	if data is Dictionary and data.get("updates") is Array and data.updates.size()>=2:
 		menu_updates=data.updates
 		if mode=="menu": menu()
-	mic_capture=AudioEffectCapture.new()
-	mic_capture.buffer_length=0.5
-	AudioServer.add_bus_effect(bus_idx,mic_capture)
-	mic_player=AudioStreamPlayer.new()
-	mic_player.stream=AudioStreamMicrophone.new()
-	mic_player.bus="MicBus"
-	add_child(mic_player)
 
 func toggle_voice():
 	voice_on=not voice_on

@@ -118,7 +118,6 @@ var lang:String="tr"
 var lang_menu_open:bool=false
 const SKINS=[["Standart",1,""],["Karbon",1,"1c222b"],["Neon Turkuaz",2,"06b6d4"],["Kızıl Ateş",3,"dc2626"],["Altın",5,"f5a623"]]
 var selected_skin=0
-var tracers=[]
 var shells=[]
 var last_killer_idx=-1
 var first_blood_done=false
@@ -529,9 +528,6 @@ func start():
 	first_blood_done=false
 	thirty_sec_done=false
 	announce_timer=0.0
-	for tr in tracers:
-		if is_instance_valid(tr.n): tr.n.queue_free()
-	tracers.clear()
 	for sh in shells:
 		if is_instance_valid(sh.n): sh.n.queue_free()
 	shells.clear()
@@ -669,9 +665,6 @@ func fire(i,origin,dir,w):
 		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): spread*=.52
 		var aim=dir+Vector3(randf_range(-1,1),randf_range(-1,1),randf_range(-1,1))*spread
 		var result=ray(u.b,origin,origin+aim*130)
-		var end_p=result.position if not result.is_empty() else origin+aim*85.0
-		var start_p=(origin+dir*0.6+cam.global_basis.x*0.13-cam.global_basis.y*0.07) if i==0 else (origin+dir*0.55)
-		spawn_tracer(start_p,end_p)
 		if result.is_empty() or not result.collider.has_meta("idx"): continue
 		var j=result.collider.get_meta("idx")
 		var v=units[j]
@@ -1043,26 +1036,6 @@ func trigger_announce(txt:String,col:String=GOLD):
 		hud.announce.text=txt
 		hud.announce.add_theme_color_override("font_color",Color(col))
 		hud.announce.show()
-
-func spawn_tracer(from_p:Vector3,to_p:Vector3):
-	if not is_instance_valid($Port): return
-	var dist=from_p.distance_to(to_p)
-	if dist<0.5: return
-	var mi=MeshInstance3D.new()
-	var bm=BoxMesh.new()
-	bm.size=Vector3(0.018,0.018,dist)
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color("ffe066")
-	mat.emission_enabled=true
-	mat.emission=Color("ffaa00")
-	mat.emission_energy_multiplier=2.2
-	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.material=mat
-	mi.mesh=bm
-	$Port.add_child(mi)
-	mi.global_position=(from_p+to_p)*0.5
-	mi.look_at(to_p,Vector3.UP)
-	tracers.append({"n":mi,"t":0.065})
 
 func spawn_shell(pos:Vector3,right_v:Vector3,up_v:Vector3):
 	if not is_instance_valid($Port): return
@@ -3741,11 +3714,6 @@ func _physics_process(d):
 		if smokes[si].t<=0.0:
 			smokes[si].n.queue_free()
 			smokes.remove_at(si)
-	for ti in range(tracers.size()-1,-1,-1):
-		tracers[ti].t-=d
-		if tracers[ti].t<=0.0:
-			if is_instance_valid(tracers[ti].n): tracers[ti].n.queue_free()
-			tracers.remove_at(ti)
 	for shi in range(shells.size()-1,-1,-1):
 		shells[shi].t-=d
 		if shells[shi].t<=0.0 or not is_instance_valid(shells[shi].n):

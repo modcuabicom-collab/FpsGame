@@ -105,6 +105,7 @@ var smoke_count=0
 var flash_count=0
 var grenades=[]
 var smokes=[]
+var smoke_tex:ImageTexture
 var blind_time=0.0
 var knife_sound:AudioStreamWAV
 var boom_sound:AudioStreamWAV
@@ -2021,6 +2022,8 @@ func play():
 	clear("play")
 	hud.damage=panel(0,0,1280,720,RED)
 	hud.damage.hide()
+	hud.smoke_fog=panel(0,0,1280,720,"9aa5b1")
+	hud.smoke_fog.hide()
 	hud.blind=panel(0,0,1280,720,"ffffff")
 	hud.blind.hide()
 	hud.indicator=panel(637,357,6,6,"00000000")
@@ -2263,6 +2266,12 @@ func update_ui():
 			row[4].visible=bool(it.hs)
 		else:
 			row[0].hide()
+	var in_smk=0.0
+	for s in smokes:
+		var sd=cam.global_position.distance_to(s.n.position+Vector3.UP*1.4)
+		if sd<4.2: in_smk=maxf(in_smk,clampf(1.0-(sd/4.2),0.0,0.88))
+	hud.smoke_fog.visible=in_smk>0.02
+	hud.smoke_fog.modulate.a=in_smk
 	hud.blind.visible=blind_time>0
 	hud.blind.modulate.a=clampf(blind_time*.6,0.0,0.95)
 	hud.hit.visible=hit>0
@@ -2575,32 +2584,77 @@ func spawn_fx(pos,kind):
 	root.add_child(p)
 	get_tree().create_timer(1.7).timeout.connect(root.queue_free)
 
+func get_smoke_tex():
+	if smoke_tex: return smoke_tex
+	var img=Image.create(64,64,false,Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var dx=(x-31.5)/31.5
+			var dy=(y-31.5)/31.5
+			var d=sqrt(dx*dx+dy*dy)
+			var a=clampf(1.0-d,0.0,1.0)
+			a=pow(a,1.7)*randf_range(0.85,1.0)
+			img.set_pixel(x,y,Color(0.82,0.86,0.9,a))
+	smoke_tex=ImageTexture.create_from_image(img)
+	return smoke_tex
+
 func spawn_smoke(pos):
 	var root=Node3D.new()
 	add_child(root)
 	root.position=pos
+	var tex=get_smoke_tex()
+	# 1. Yogun taktik sis bulutu (yumusak billboarded QuadMesh)
 	var sp=GPUParticles3D.new()
 	var spm=ParticleProcessMaterial.new()
-	var smesh=SphereMesh.new()
+	var qm=QuadMesh.new()
 	var smat=StandardMaterial3D.new()
-	sp.amount=60
-	sp.lifetime=3.0
+	sp.amount=90
+	sp.lifetime=3.6
 	spm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	spm.emission_sphere_radius=2.1
+	spm.emission_sphere_radius=1.8
 	spm.direction=Vector3.UP
-	spm.spread=45.0
-	spm.initial_velocity_min=0.3
-	spm.initial_velocity_max=0.9
-	spm.gravity=Vector3(0,0.25,0)
+	spm.spread=140.0
+	spm.initial_velocity_min=0.4
+	spm.initial_velocity_max=1.3
+	spm.gravity=Vector3(0,0.18,0)
+	spm.scale_min=0.85
+	spm.scale_max=1.45
 	smat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.albedo_color=Color(0.74,0.78,0.83,0.68)
-	smesh.radius=1.05
-	smesh.height=2.1
-	smesh.material=smat
+	smat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	smat.albedo_texture=tex
+	smat.albedo_color=Color(0.76,0.81,0.86,0.68)
+	smat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.size=Vector2(3.6,3.6)
+	qm.material=smat
 	sp.process_material=spm
-	sp.draw_pass_1=smesh
+	sp.draw_pass_1=qm
 	sp.emitting=true
 	root.add_child(sp)
+	# 2. Yukselen ince sis tutamlari
+	var wp=GPUParticles3D.new()
+	var wpm=ParticleProcessMaterial.new()
+	var wqm=QuadMesh.new()
+	var wmat=StandardMaterial3D.new()
+	wp.amount=40
+	wp.lifetime=2.8
+	wpm.emission_shape=ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	wpm.emission_sphere_radius=0.6
+	wpm.direction=Vector3.UP
+	wpm.spread=35.0
+	wpm.initial_velocity_min=0.7
+	wpm.initial_velocity_max=1.6
+	wpm.gravity=Vector3(0,0.35,0)
+	wmat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	wmat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	wmat.albedo_texture=tex
+	wmat.albedo_color=Color(0.84,0.88,0.92,0.45)
+	wmat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	wqm.size=Vector2(2.4,2.4)
+	wqm.material=wmat
+	wp.process_material=wpm
+	wp.draw_pass_1=wqm
+	wp.emitting=true
+	root.add_child(wp)
 	smokes.append({"n":root,"t":10.0})
 
 func player(d):

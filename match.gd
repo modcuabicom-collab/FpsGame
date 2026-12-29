@@ -1373,6 +1373,55 @@ func menu():
 	panel(624,665,1,22,"ffffff26")
 	ghost_button("Kontroller",646,656,144,40,controls,"keyboard")
 	button("MAÇA BAŞLA   »",958,652,290,50,start,true)
+	var updates=[
+		{
+			"tag":"v0.9.5  •  YENİ",
+			"title":"SİLAH & EKİPMAN",
+			"col":GOLD,
+			"foot":"CEPHANELİK SİSTEMİ",
+			"items":[
+				"Fırtına M4 ve Yıldırım MP9 eklendi",
+				"Bıçak (3), Bomba (4), Sis (5), Flaş (6)",
+				"Yelek, Kask ve 15 sn satın alma",
+				"Gerçek 3D silah önizlemeleri"
+			]
+		},
+		{
+			"tag":"ONLINE  •  SES & SAVAŞ",
+			"title":"GÜNCELLEME NOTLARI",
+			"col":"22d3ee",
+			"foot":"OMIXMOD SUNUCU",
+			"items":[
+				"1v1 Düello & Takım doluluk kontrolü",
+				"T ile Sesli & U ile Yazılı Sohbet",
+				"3D Ayak Sesi & Shift sessiz yürüme",
+				"4 katmanlı patlama & sis efekti"
+			]
+		}
+	]
+	for ui in 2:
+		var u=updates[ui]
+		var ux=754+ui*252
+		var uy=108
+		var uw=242
+		var uh=314
+		var card=panel(ux,uy,uw,uh,"06101cd8")
+		var fr=Control.new()
+		fr.size=Vector2(uw,uh)
+		fr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		fr.draw.connect(func(): fr.draw_rect(Rect2(Vector2.ZERO,Vector2(uw,uh)),Color("ffffff24"),false,1.0))
+		card.add_child(fr)
+		panel(ux,uy,uw,3,u.col)
+		label("///  "+u.tag,ux+16,uy+16,11,u.col)
+		label(u.title,ux+16,uy+36,19,"ffffff")
+		panel(ux+16,uy+68,uw-32,1,"ffffff22")
+		for k in u.items.size():
+			panel(ux+16,uy+88+k*46,5,5,u.col)
+			var il=label(u.items[k],ux+28,uy+80+k*46,13,"cbd5e1")
+			il.size=Vector2(uw-44,40)
+			il.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		panel(ux+16,uy+uh-34,uw-32,1,"ffffff18")
+		label(u.foot,ux+16,uy+uh-25,11,"64748b")
 
 func styled_input(x,y,w,h,val,placeholder,secret=false):
 	var le=LineEdit.new()

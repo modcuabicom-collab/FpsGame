@@ -2001,60 +2001,79 @@ func draw_gear_icon(c:Control,kind:String):
 				c.draw_rect(Rect2(6+k*6,10,4,14),Color(GOLD))
 				c.draw_rect(Rect2(6+k*6,6,4,4),Color("d97706"))
 
-func gear_btn(txt,x,y,w,h,kind,action):
-	var b=button(txt,x,y,w,h,action)
-	b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size",14)
-	for st_name in ["normal","hover","pressed","focus"]:
-		var st=b.get_theme_stylebox(st_name)
-		if st is StyleBoxFlat: st.content_margin_left=36
-	var ic=Control.new()
-	ic.position=Vector2(6,(h-28)*.5)
-	ic.size=Vector2(28,28)
-	ic.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	ic.draw.connect(draw_gear_icon.bind(ic,kind))
-	b.add_child(ic)
+func gear_btn(title,price_txt,x,y,w,h,kind,action,dis):
+	var b=button("",x,y,w,h,action)
+	b.disabled=dis
+	var gtex=load_tex("res://ui/shop/gear_%s.png"%kind)
+	if gtex:
+		var tr=TextureRect.new()
+		tr.texture=gtex
+		tr.position=Vector2(6,4)
+		tr.size=Vector2(62,h-8)
+		tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		b.add_child(tr)
+	var tl=label(title,0,0,15,"ffffff" if not dis else "7a8fa3")
+	tl.reparent(b,false)
+	tl.position=Vector2(74,9)
+	var pl=label(price_txt,0,0,14,GOLD if not dis else "6b7a8a")
+	pl.reparent(b,false)
+	pl.position=Vector2(74,31)
 	return b
 
 func shop():
 	clear("shop")
 	var at_base=can_buy()
-	panel(0,0,1280,720,"060e1cbb")
-	panel(80,26,1120,668)
-	label("CEPHANELİK",120,44,34)
-	label("BAKİYE     "+str(funds)+" ₺",918,52,24,GOLD)
+	panel(0,0,1280,720,"050c16e0")
+	panel(40,20,1200,680,"081320f4")
+	panel(40,20,1200,3,BLUE)
+	panel(68,40,5,24,BLUE)
+	label("CEPHANELİK",84,36,32)
+	panel(946,34,264,42,"0c1b2c")
+	panel(946,34,264,2,GOLD)
+	label("BAKİYE     %d ₺"%funds,964,43,20,GOLD)
 	if not in_base():
-		label("BASE DIŞINDASIN!  Silah ve ekipman almak için kendi base bölgende olmalısın.",120,90,15,RED)
+		label("BASE DIŞINDASIN!  Silah ve ekipman almak için kendi base bölgende olmalısın.",70,78,15,RED)
 	elif buy_timer<=0.0:
-		label("SATIN ALMA SÜRESİ DOLDU!  Sadece ilk 15 sn ve doğduktan sonraki 15 sn içinde alabilirsin.",120,90,15,RED)
+		label("SATIN ALMA SÜRESİ DOLDU!  Sadece ilk 15 sn ve doğduktan sonraki 15 sn içinde alabilirsin.",70,78,15,RED)
 	else:
-		label("SATIN ALMA: %d sn  •  Yelek: %d/100  •  Kask: %s  •  Bomba: %d  •  Sis: %d  •  Flaş: %d"%[ceili(buy_timer),armor,"Var" if helmet else "Yok",he_count,smoke_count,flash_count],120,90,15,BLUE)
+		label("SATIN ALMA: %d sn   •   Yelek: %d/100   •   Kask: %s   •   Bomba: %d   •   Sis: %d   •   Flaş: %d"%[ceili(buy_timer),armor,"Var" if helmet else "Yok",he_count,smoke_count,flash_count],70,78,15,BLUE)
 	for w in GUNS.size():
-		var x=120+(w%2)*528
-		var y=126+floori(w/2.)*64
+		var x=68+(w%2)*580
+		var y=114+floori(w/2.)*68
 		var a=GUNS[w]
-		panel(x,y,512,56,"1a3042" if w!=weapon else "24536b")
-		panel(x+8,y+6,66,44,"091420")
-		var gc=Control.new()
-		gc.position=Vector2(x+8,y+6)
-		gc.size=Vector2(66,44)
-		gc.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		gc.draw.connect(draw_shop_gun.bind(gc,w))
-		$UI.add_child(gc)
-		label("%02d   %s"%[w+1,a[0]],x+84,y+4,17)
-		label("Hasar %s  •  Şarjör %d  •  %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+84,y+28,13,"b9ceda")
-		var txt=("Seçili" if w==weapon else "Kuşan") if owned.has(w) else str(a[1])+" ₺"
-		var b=button(txt,x+388,y+9,112,38,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
+		var sel=w==weapon
+		panel(x,y,562,58,"11283d" if sel else "0c1a28")
+		if sel:
+			panel(x,y,562,2,BLUE)
+			panel(x,y+56,562,2,BLUE)
+			panel(x,y,3,58,BLUE)
+		label("%02d"%(w+1),x+12,y+17,16,"94a3b8")
+		var gtex=load_tex("res://ui/shop/gun_%d.png"%w)
+		if gtex:
+			var tr=TextureRect.new()
+			tr.texture=gtex
+			tr.position=Vector2(x+44,y+5)
+			tr.size=Vector2(126,48)
+			tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			$UI.add_child(tr)
+		label(a[0].to_upper(),x+182,y+7,17)
+		label("Hasar %s  •  Şarjör %d  •  %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+182,y+31,13,"9cb3c7")
+		var txt=("SEÇİLİ" if sel else "KUŞAN") if owned.has(w) else str(a[1])+" ₺"
+		var b=button(txt,x+436,y+10,114,38,buy.bind(w),at_base and not owned.has(w) and funds>=a[1])
 		b.disabled=not at_base or (not owned.has(w) and funds<a[1])
-	gear_btn("Yelek • 350₺",120,526,162,48,"armor",buy_gear.bind("armor")).disabled=not at_base or funds<350 or armor>=100
-	gear_btn("Kask • 250₺",290,526,154,48,"helmet",buy_gear.bind("helmet")).disabled=not at_base or funds<250 or helmet
-	gear_btn("Bomba • 250₺",452,526,162,48,"he",buy_gear.bind("he")).disabled=not at_base or funds<250 or he_count>=2
-	gear_btn("Sis • 200₺",622,526,144,48,"smoke",buy_gear.bind("smoke")).disabled=not at_base or funds<200 or smoke_count>=2
-	gear_btn("Flaş • 200₺",774,526,146,48,"flash",buy_gear.bind("flash")).disabled=not at_base or funds<200 or flash_count>=2
+	gear_btn("YELEK","350 ₺",68,530,180,62,"armor",buy_gear.bind("armor"),not at_base or funds<350 or armor>=100)
+	gear_btn("KASK","250 ₺",258,530,180,62,"helmet",buy_gear.bind("helmet"),not at_base or funds<250 or helmet)
+	gear_btn("BOMBA","250 ₺",448,530,180,62,"he",buy_gear.bind("he"),not at_base or funds<250 or he_count>=2)
+	gear_btn("SİS","200 ₺",638,530,180,62,"smoke",buy_gear.bind("smoke"),not at_base or funds<200 or smoke_count>=2)
+	gear_btn("FLAŞ","200 ₺",828,530,180,62,"flash",buy_gear.bind("flash"),not at_base or funds<200 or flash_count>=2)
 	var cw=maxi(0,weapon)
-	gear_btn("Mermi • 100₺",928,526,232,48,"ammo",restock).disabled=not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4
-	label("1 Tabanca  •  2 Silah  •  3 Bıçak  •  4 Bomba  •  5 Sis  •  6 Flaş",120,602,15,"cbd5e1")
-	button("OYUNA DÖN   [ B ]",842,592,318,56,play,true)
+	gear_btn("MERMİ","100 ₺",1018,530,192,62,"ammo",restock,not at_base or funds<100 or not owned.has(cw) or owned[cw][1]>=GUNS[cw][3]*4)
+	label("1 Tabanca   •   2 Silah   •   3 Bıçak   •   4 Bomba   •   5 Sis   •   6 Flaş",68,622,15,"cbd5e1")
+	button("OYUNA DÖN   [ B ]  ›",892,610,318,56,play,true)
 
 func buy_gear(kind):
 	if not can_buy(): return

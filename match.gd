@@ -2975,6 +2975,14 @@ func _physics_process(d):
 		if g.vel.length()>.5:
 			g.n.rotate_x(d*8.5)
 			g.n.rotate_z(d*5.5)
+		if g.type==0 and g.t>0.0:
+			for tj in 10:
+				var tv=units[tj]
+				if tv.hp<=0 or tv.shield>0: continue
+				if (g.mine and tv.team!=units[0].team) or (not g.mine and tj==0):
+					if tv.b.position.distance_to(g.n.position)<2.2:
+						g.t=0.0
+						break
 		if g.t<=0.0:
 			var gp=g.n.position
 			g.n.queue_free()
@@ -2990,7 +2998,7 @@ func _physics_process(d):
 						if tv.team==units[0].team or tv.hp<=0 or tv.shield>0: continue
 						var dist=tv.b.position.distance_to(gp)
 						if dist<7.5:
-							var gdmg=roundi(95.0*(1.0-dist/7.5))
+							var gdmg=120 if dist<3.2 else roundi(95.0*(1.0-dist/7.5))
 							tv.hp-=gdmg
 							hit=.16
 							if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:

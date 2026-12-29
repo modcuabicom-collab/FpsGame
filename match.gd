@@ -253,7 +253,7 @@ func soldier(i):
 	step_a.position.y=0.2
 	step_a.max_distance=24.0
 	b.set_meta("idx",i)
-	units.append({"sound":sound,"step_a":step_a,"step_cd":0.0,"b":b,"team":team,"hp":100,"cd":0.0,"dead":0.0,"kills":0,"deaths":0,"legs":legs,"weapon":w,"rifle":rifle,"path":[],"plan":0.0,"flash":0.0,"shield":0.0,"target":-1,"scan":0.0})
+	units.append({"sound":sound,"step_a":step_a,"step_cd":0.0,"kill_lock":0.0,"b":b,"team":team,"hp":100,"cd":0.0,"dead":0.0,"kills":0,"deaths":0,"legs":legs,"weapon":w,"rifle":rifle,"path":[],"plan":0.0,"flash":0.0,"shield":0.0,"target":-1,"scan":0.0})
 
 func spawn(i):
 	var u=units[i]
@@ -497,7 +497,7 @@ func fire(i,origin,dir,w):
 								ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":kdmg,"hs":kh,"w":-1,"from_name":player_name}))
 								break
 					if kv.hp<=0:
-						kv.hp=0; kv.dead=3.; kv.b.hide(); kv.b.collision_layer=0
+						kv.hp=0; kv.dead=3.; kv.kill_lock=2.5; kv.b.hide(); kv.b.collision_layer=0
 						kv.deaths+=1; u.kills+=1; scores[u.team]+=1
 						history.push_front({"t":elapsed+4.,"killer":NAMES[0],"kt":u.team,"w":-1,"victim":NAMES[kj],"vt":kv.team,"hs":kh})
 						if history.size()>3: history.pop_back()
@@ -559,6 +559,7 @@ func fire(i,origin,dir,w):
 		if v.hp<=0:
 			v.hp=0
 			v.dead=3.
+			v.kill_lock=2.5
 			v.b.hide()
 			v.b.collision_layer=0
 			v.deaths+=1
@@ -2645,15 +2646,19 @@ func _physics_process(d):
 								"state":
 									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
 									ru.team=clampi(int(pkt.get("team",1)),0,1)
+									var rdead=float(pkt.get("dead",0.0))
+									var rhp=int(pkt.get("hp",100))
+									if ru.kill_lock>0.0:
+										if rdead<=0.0 and rhp>0: continue
+										ru.kill_lock=0.0
 									var tpos=Vector3(float(pkt.get("x",0)),float(pkt.get("y",0)),float(pkt.get("z",0)))
 									var try=float(pkt.get("ry",0))
 									if not remote_targets.has(rslot) or ru.b.position.distance_to(tpos)>4.0:
 										ru.b.position=tpos
 										ru.b.rotation.y=try
 									remote_targets[rslot]={"pos":tpos,"ry":try,"silent":bool(pkt.get("silent",false))}
-									var rdead=float(pkt.get("dead",0.0))
 									ru.dead=rdead
-									ru.hp=int(pkt.get("hp",100))
+									ru.hp=rhp
 									if rdead>0.0 or ru.hp<=0:
 										ru.b.hide()
 										ru.b.collision_layer=0
@@ -2825,7 +2830,7 @@ func _physics_process(d):
 										ws_peer.send_text(JSON.stringify({"type":"relay","kind":"hit","target":rk,"dmg":gdmg,"hs":false,"w":0,"from_name":player_name}))
 										break
 							if tv.hp<=0:
-								tv.hp=0; tv.dead=3.; tv.b.hide(); tv.b.collision_layer=0
+								tv.hp=0; tv.dead=3.; tv.kill_lock=2.5; tv.b.hide(); tv.b.collision_layer=0
 								tv.deaths+=1; units[0].kills+=1; scores[units[0].team]+=1
 								funds+=400; streak+=1; best_streak=maxi(best_streak,streak)
 								if not logged_user.is_empty(): acc_kills+=1; acc_xp+=25
@@ -2848,6 +2853,7 @@ func _physics_process(d):
 		u.cd-=d
 		u.flash-=d
 		u.shield-=d
+		if u.kill_lock>0.0: u.kill_lock=maxf(0.0,u.kill_lock-d)
 		if u.dead>0:
 			u.dead-=d
 			if u.dead<=0 and (online_room<0 or i==0): spawn(i)

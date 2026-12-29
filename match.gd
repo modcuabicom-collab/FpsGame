@@ -50,6 +50,11 @@ var room_req:HTTPRequest
 var report_req:HTTPRequest
 var roster_req:HTTPRequest
 var updates_req:HTTPRequest
+const GAME_VERSION="0.9.5"
+var latest_version="0.9.5"
+var update_url=""
+var force_update=false
+var update_dismissed=false
 var online_enabled:bool=true
 var online_close_reason:String=""
 var online_open_at:String=""
@@ -975,6 +980,9 @@ func _on_updates_done(result,code,_h,body):
 		online_enabled=bool(cfg.get("onlineEnabled",true))
 		online_close_reason=str(cfg.get("closeReason",""))
 		online_open_at=str(cfg.get("openAt",""))
+		latest_version=str(cfg.get("latestVersion",GAME_VERSION))
+		update_url=str(cfg.get("updateUrl",""))
+		force_update=bool(cfg.get("forceUpdate",false))
 		if cfg.get("enabledMaps") is Array:
 			enabled_maps=[]
 			for m in cfg.enabledMaps: enabled_maps.append(int(m))
@@ -1516,6 +1524,21 @@ func menu():
 		,lang=="en")
 		b_en.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		draw_flag("en",610,117,24,16)
+	if latest_version!=GAME_VERSION and not latest_version.is_empty() and (force_update or not update_dismissed):
+		panel(0,0,1280,720,"040912cc")
+		panel(360,210,560,270,"081523f8")
+		panel(360,210,560,3,GOLD)
+		label("///  "+L("YENİ GÜNCELLEME","NEW UPDATE"),392,236,13,GOLD)
+		label(L("OYUN GÜNCELLEMESİ MEVCUT","GAME UPDATE AVAILABLE"),392,258,26,"ffffff")
+		label(L("Mevcut Sürüm: v%s   →   Yeni Sürüm: v%s","Current: v%s   →   Latest: v%s")%[GAME_VERSION,latest_version],392,306,15,"22d3ee")
+		label(L("En güncel özellikler ve online uyumluluk için oyunu güncelle.","Update the game for the latest features and online compatibility."),392,340,14,"cbd5e1")
+		if not update_url.is_empty():
+			button(L("Şimdi Güncelle / İndir","Update / Download Now"),392,402,260,44,func(): OS.shell_open(update_url),true)
+		if not force_update:
+			button(L("Sonra","Later"),672 if not update_url.is_empty() else 392,402,160,44,func():
+				update_dismissed=true
+				menu()
+			)
 
 func draw_flag(kind:String,x:float,y:float,w:float,h:float,parent=$UI):
 	var c=Control.new()

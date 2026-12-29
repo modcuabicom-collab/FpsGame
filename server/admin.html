@@ -264,6 +264,14 @@
       <input id="cfgReason" placeholder="Neden kapalı? (ör. Sunucu bakımda)" style="flex:2;min-width:220px;">
       <input id="cfgOpenAt" placeholder="Ne zaman açılacak? (ör. 18:00)" style="flex:1;min-width:170px;">
     </div>
+    <div class="row" style="margin-bottom:14px;gap:12px;">
+      <input id="cfgVersion" placeholder="Son Sürüm (ör. 0.9.5)" style="width:160px;">
+      <input id="cfgUpdateUrl" placeholder="Güncelleme İndirme Linki (https://...)" style="flex:1;min-width:240px;">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer;background:#070d16;border:1px solid #1e293b;padding:8px 12px;border-radius:8px;">
+        <input type="checkbox" id="cfgForceUpdate">
+        <span style="font-size:13px;">Zorunlu Güncelleme</span>
+      </label>
+    </div>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">AÇIK HARİTALAR (İşaretli haritalar oyunda seçilebilir):</div>
     <div class="row" style="gap:10px;">
       <label style="display:flex;align-items:center;gap:6px;background:#070d16;border:1px solid #1e293b;padding:7px 12px;border-radius:8px;cursor:pointer;"><input type="checkbox" id="cfgMap0" checked> Rıhtım</label>
@@ -461,6 +469,9 @@ async function loadUsers() {
     document.getElementById("cfgOnline").checked = Boolean(d3.config.onlineEnabled);
     document.getElementById("cfgReason").value = d3.config.closeReason || "";
     document.getElementById("cfgOpenAt").value = d3.config.openAt || "";
+    document.getElementById("cfgVersion").value = d3.config.latestVersion || "0.9.5";
+    document.getElementById("cfgUpdateUrl").value = d3.config.updateUrl || "";
+    document.getElementById("cfgForceUpdate").checked = Boolean(d3.config.forceUpdate);
     updateOnlineBadge();
     const em = Array.isArray(d3.config.enabledMaps) ? d3.config.enabledMaps : [0,1,2,3,4,5,6];
     for (let i = 0; i < 7; i++) {
@@ -545,6 +556,9 @@ async function saveConfig() {
   const onlineEnabled = document.getElementById("cfgOnline").checked;
   const closeReason = document.getElementById("cfgReason").value.trim();
   const openAt = document.getElementById("cfgOpenAt").value.trim();
+  const latestVersion = document.getElementById("cfgVersion").value.trim() || "0.9.5";
+  const updateUrl = document.getElementById("cfgUpdateUrl").value.trim();
+  const forceUpdate = document.getElementById("cfgForceUpdate").checked;
   const enabledMaps = [];
   for (let i = 0; i < 7; i++) {
     if (document.getElementById(`cfgMap${i}`).checked) enabledMaps.push(i);
@@ -552,7 +566,7 @@ async function saveConfig() {
   const r = await fetch("/api/admin/config", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-key": getToken() },
-    body: JSON.stringify({ onlineEnabled, enabledMaps, closeReason, openAt })
+    body: JSON.stringify({ onlineEnabled, enabledMaps, closeReason, openAt, latestVersion, updateUrl, forceUpdate })
   });
   const d = await r.json();
   setMsg(d.message || d.error);

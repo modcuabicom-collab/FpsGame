@@ -42,6 +42,8 @@ var remote_targets={}
 var relay_timer=0.0
 var room_req:HTTPRequest
 var report_req:HTTPRequest
+var roster_req:HTTPRequest
+var room_roster={"blue":[],"red":[],"maxPerTeam":5}
 var room_name=""
 var room_map=0
 var room_max=10
@@ -864,6 +866,10 @@ func setup_network():
 	report_req=HTTPRequest.new()
 	report_req.timeout=5.0
 	add_child(report_req)
+	roster_req=HTTPRequest.new()
+	roster_req.timeout=4.0
+	add_child(roster_req)
+	roster_req.request_completed.connect(_on_roster_done)
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
 	add_child(notify_layer)
@@ -925,7 +931,20 @@ func ws_connect(server_id=-1):
 	my_ws_uid=uid
 	ws_peer.close()
 	var ws_url=server_url.replace("https://","wss://").replace("http://","ws://")
-	ws_peer.connect_to_url("%s/?user=%s&name=%s&server=%d"%[ws_url,uid.uri_encode(),player_name.uri_encode(),server_id])
+	var tparam=my_team if server_id>=0 else -1
+	ws_peer.connect_to_url("%s/?user=%s&name=%s&server=%d&team=%d"%[ws_url,uid.uri_encode(),player_name.uri_encode(),server_id,tparam])
+
+func fetch_roster(room_id):
+	if not is_instance_valid(roster_req): return
+	roster_req.cancel_request()
+	roster_req.request("%s/api/rooms/%d/roster"%[server_url,room_id])
+
+func _on_roster_done(result,code,_headers,body):
+	if result!=HTTPRequest.RESULT_SUCCESS or code!=200: return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if typeof(data)!=TYPE_DICTIONARY: return
+	room_roster=data
+	if mode=="team_select": choose_team_menu(pending_room,false)
 
 func fetch_servers():
 	if not is_instance_valid(servers_req): return
@@ -1595,16 +1614,53 @@ func create_room_menu():
 	button("Odayı Aç ve Başlat",676,574,280,52,submit_create_room,true)
 	button("Geri",968,574,132,52,online_menu)
 
-func choose_team_menu(rm):
+func choose_team_menu(rm,refresh=true):
 	pending_room=rm
-	clear("online")
-	panel(320,140,640,420)
-	label("TAKIM SEÇ",368,176,32,GOLD)
-	var mode_txt="1v1 DÜELLO" if int(rm.get("maxPlayers",10))==2 else "%d KİŞİLİK ODA"%int(rm.get("maxPlayers",10))
-	label("%s   •   %s   •   %s"%[str(rm.get("name","Oda")),MAPS[int(rm.get("map",0))],mode_txt],368,224,15,"cbd5e1")
-	button("MAVİ TAKIM",368,284,264,76,enter_room_with_team.bind(0),true)
-	button("KIRMIZI TAKIM",648,284,264,76,enter_room_with_team.bind(1))
-	button("Geri",368,468,544,48,online_menu)
+	clear("team_select")
+	var rid=int(rm.get("id",0))
+	var max_p=int(rm.get("maxPlayers",10))
+	var max_team=maxi(1,max_p/2)
+	if refresh:
+		room_roster={"blue":[],"red":[],"maxPerTeam":max_team}
+		fetch_roster(rid)
+	else:
+		max_team=int(room_roster.get("maxPerTeam",max_team))
+	var blue_list=room_roster.get("blue",[])
+	var red_list=room_roster.get("red",[])
+	panel(0,0,1280,720,"050c16b8")
+	panel(220,76,840,568,"081523f6")
+	panel(220,76,840,3,GOLD)
+	label("TAKIM SEÇ",264,106,32,GOLD)
+	var mode_txt="1v1 DÜELLO" if max_p==2 else "%d KİŞİLİK ODA"%max_p
+	label("%s   •   %s   •   %s"%[str(rm.get("name","Oda")),MAPS[int(rm.get("map",0))],mode_txt],264,150,15,"cbd5e1")
+	var blue_full=blue_list.size()>=max_team and not (player_name in blue_list)
+	var red_full=red_list.size()>=max_team and not (player_name in red_list)
+	# Mavi Takım Kutusu
+	panel(264,196,364,274,"0d1e30")
+	panel(264,196,364,3,BLUE)
+	label("MAVİ TAKIM",282,212,20,BLUE)
+	label("%d / %d"%[blue_list.size(),max_team],554,212,18,RED if blue_full else BLUE)
+	if blue_list.is_empty():
+		label("•  Henüz oyuncu yok",282,256,15,"64748b")
+	else:
+		for k in mini(5,blue_list.size()):
+			label("•  "+str(blue_list[k]),282,254+k*30,16,"ffffff")
+	var b_btn=button("TAKIM DOLU" if blue_full else "MAVİ TAKIMA KATIL",264,484,364,56,enter_room_with_team.bind(0),not blue_full)
+	b_btn.disabled=blue_full
+	# Kırmızı Takım Kutusu
+	panel(652,196,364,274,"211119")
+	panel(652,196,364,3,RED)
+	label("KIRMIZI TAKIM",670,212,20,RED)
+	label("%d / %d"%[red_list.size(),max_team],942,212,18,RED)
+	if red_list.is_empty():
+		label("•  Henüz oyuncu yok",670,256,15,"64748b")
+	else:
+		for k in mini(5,red_list.size()):
+			label("•  "+str(red_list[k]),670,254+k*30,16,"ffffff")
+	var r_btn=button("TAKIM DOLU" if red_full else "KIRMIZI TAKIMA KATIL",652,484,364,56,enter_room_with_team.bind(1),not red_full)
+	r_btn.disabled=red_full
+	button("Yenile",264,560,364,48,choose_team_menu.bind(rm,true))
+	button("Geri",652,560,364,48,online_menu)
 
 func enter_room_with_team(team_idx):
 	my_team=team_idx
@@ -2461,7 +2517,7 @@ func _unhandled_input(e):
 		if chat_open:
 			if e.keycode==KEY_ESCAPE: close_chat()
 			return
-		if mode in ["info","online"] and e.keycode==KEY_ESCAPE:
+		if mode in ["info","online","team_select"] and e.keycode==KEY_ESCAPE:
 			menu()
 			return
 		if mode in ["shop","pause"] and e.keycode in [KEY_ESCAPE,KEY_B]:

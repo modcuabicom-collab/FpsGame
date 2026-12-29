@@ -147,6 +147,29 @@ app.post("/api/rooms", (req, res) => {
   res.json({ ok: true, room: { ...room, players: `0 / ${maxPlayers}` } });
 });
 
+function getRoomRoster(roomId) {
+  const room = SERVERS.find((s) => s.id === roomId) || customRooms.find((r) => r.id === roomId);
+  const maxPlayers = room ? (room.maxPlayers || 10) : 10;
+  const maxPerTeam = Math.max(1, Math.floor(maxPlayers / 2));
+  const blue = [];
+  const red = [];
+  const seen = new Set();
+  for (const info of clients.values()) {
+    if (info.serverId === roomId && !seen.has(info.user)) {
+      seen.add(info.user);
+      if (info.team === 0) blue.push(info.name || info.user);
+      else if (info.team === 1) red.push(info.name || info.user);
+    }
+  }
+  return { blue, red, maxPerTeam, maxPlayers };
+}
+
+// Oda Takım Kadrosu (Kim Hangi Takımda + Doluluk)
+app.get("/api/rooms/:id/roster", (req, res) => {
+  const roomId = Number(req.params.id);
+  res.json({ ok: true, ...getRoomRoster(roomId) });
+});
+
 // Davet Kodu ile Oda Bul
 app.get("/api/rooms/by-code/:code", (req, res) => {
   const code = String(req.params.code || "").trim().toUpperCase();
@@ -461,6 +484,7 @@ wss.on("connection", (ws, req) => {
   const userKey = (url.searchParams.get("user") || "").trim().toLowerCase();
   const displayName = (url.searchParams.get("name") || "").trim().slice(0, 16) || db.users[userKey]?.name || userKey || "Misafir";
   const serverId = Number(url.searchParams.get("server") ?? -1);
+  const teamParam = url.searchParams.has("team") ? Number(url.searchParams.get("team")) : -1;
 
   if (userKey && db.users[userKey]?.banned) {
     ws.send(JSON.stringify({ type: "banned", reason: db.users[userKey].banReason }));
@@ -468,7 +492,17 @@ wss.on("connection", (ws, req) => {
     return;
   }
 
-  clients.set(ws, { user: userKey, name: displayName, serverId });
+  // Aynı kullanıcı aynı odaya tekrar bağlanırsa eski soketi temizle (çift görünmesin)
+  if (userKey && serverId >= 0) {
+    for (const [oldWs, oldInfo] of clients.entries()) {
+      if (oldInfo.user === userKey && oldInfo.serverId === serverId) {
+        clients.delete(oldWs);
+        try { oldWs.close(4000, "Reconnected"); } catch (_) {}
+      }
+    }
+  }
+
+  clients.set(ws, { user: userKey, name: displayName, serverId, team: teamParam });
 
   if (serverId >= 0) {
     const joinMsg = JSON.stringify({ type: "room_event", action: "join", user: userKey, name: displayName });

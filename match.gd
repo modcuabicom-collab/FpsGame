@@ -113,6 +113,8 @@ var ch_gap=7
 var ch_dot=true
 var lang:String="tr"
 var lang_menu_open:bool=false
+var menu_music_enabled:bool=true
+var bgm_player:AudioStreamPlayer
 
 func reset_trolls():
 	for k in trolls: trolls[k]=false
@@ -407,6 +409,7 @@ func _ready():
 	$Vista.position=Vector3(-16,13,39)
 	$Vista.look_at(Vector3(4,2,3))
 	load_settings()
+	setup_bgm()
 	routes()
 	for i in 10: soldier(i)
 	for i in 10: spawn(i)
@@ -502,6 +505,7 @@ func start():
 	if not (selected in enabled_maps):
 		if enabled_maps.size()>0: selected=int(enabled_maps[0])
 		else: return
+	if is_instance_valid(bgm_player) and bgm_player.playing: bgm_player.stop()
 	scores=[0,0]
 	funds=500
 	armor=0
@@ -846,6 +850,7 @@ func load_settings():
 	ch_dot=bool(cfg.get_value("crosshair","dot",true))
 	lang=str(cfg.get_value("settings","lang","tr"))
 	if lang!="en": lang="tr"
+	menu_music_enabled=bool(cfg.get_value("settings","menu_music",true))
 	accounts.load("user://accounts.cfg")
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
@@ -868,6 +873,8 @@ func apply_settings():
 	cfg.set_value("settings","volume",volume)
 	cfg.set_value("settings","zoom",zoom)
 	cfg.set_value("settings","lang",lang)
+	cfg.set_value("settings","menu_music",menu_music_enabled)
+	update_bgm()
 	cfg.set_value("settings","level",difficulty)
 	cfg.set_value("settings","quality",quality)
 	cfg.set_value("settings","mouse",sensitivity)
@@ -951,6 +958,26 @@ func setup_network():
 	add_child(notify_layer)
 	setup_voice()
 	if not logged_user.is_empty(): ws_connect()
+
+func setup_bgm():
+	bgm_player=AudioStreamPlayer.new()
+	bgm_player.volume_db=-10.0
+	add_child(bgm_player)
+	var st=load("res://ark plan müzik/Gece-Nobeti.wav")
+	if st:
+		bgm_player.stream=st
+		bgm_player.finished.connect(func():
+			if menu_music_enabled and mode in ["menu","online","info"]:
+				bgm_player.play()
+		)
+	update_bgm()
+
+func update_bgm():
+	if not is_instance_valid(bgm_player) or not bgm_player.stream: return
+	if menu_music_enabled and mode in ["menu","online","info"]:
+		if not bgm_player.playing: bgm_player.play()
+	else:
+		if bgm_player.playing: bgm_player.stop()
 
 func setup_voice():
 	var bus_idx=AudioServer.bus_count
@@ -1420,6 +1447,7 @@ func menu():
 		else: ws_peer.close()
 	reset_trolls()
 	clear("menu")
+	update_bgm()
 	$Vista.make_current()
 	$Vista.fov=61
 	gradient_rect(0,0,580,720,[Color("060d17ea"),Color("060d17b8"),Color("060d1700")],[0.0,0.45,1.0],false)
@@ -2128,6 +2156,17 @@ func settings(from_pause=false):
 		apply_settings()
 		settings(from_pause)
 	,is_full)
+	label(L("MENÜ MÜZİĞİ","MENU MUSIC"),230,502,13,"94a3b8")
+	button(L("Açık","On"),230,524,162,36,func():
+		menu_music_enabled=true
+		apply_settings()
+		settings(from_pause)
+	,menu_music_enabled)
+	button(L("Kapalı","Off"),402,524,162,36,func():
+		menu_music_enabled=false
+		apply_settings()
+		settings(from_pause)
+	,not menu_music_enabled)
 	panel(600,118,1,428,"ffffff22")
 	label("FARE & NİŞANGAH",638,114,15,GOLD)
 	var sens_lbl=label("FARE HASSASİYETİ:  %d / 12"%roundi(sensitivity*2000),638,150,13,"94a3b8")

@@ -105,6 +105,8 @@ var ch_len=9
 var ch_thick=3
 var ch_gap=7
 var ch_dot=true
+var lang:String="tr"
+var lang_menu_open:bool=false
 
 func reset_trolls():
 	for k in trolls: trolls[k]=false
@@ -806,6 +808,10 @@ func button(txt,x,y,w,h,action,accent=false):
 
 const MAPS=["Rıhtım","Eski Çarşı","Makas","Rafineri","Kızıl Geçit","Kar Hattı","Botanik"]
 const DESCS=["Konteynerler ve kıyı depoları","Dar sokaklar ve pazar tezgâhları","Vagonlar arasında uzun görüş hatları","Yakıt tankları ve boru hatları","Taş kemerler ve avlular","Dağ istasyonu ve ahşap kulübeler","Çitler, palmiyeler ve orta havuz"]
+const DESCS_EN=["Containers and coastal warehouses","Narrow streets and market stalls","Long sightlines between railcars","Fuel tanks and pipelines","Stone arches and courtyards","Mountain station and wooden cabins","Fences, palms and central pool"]
+
+func L(tr_txt:String, en_txt:String)->String:
+	return en_txt if lang=="en" else tr_txt
 var selected=0
 var quality=1
 var volume=70
@@ -832,6 +838,8 @@ func load_settings():
 	ch_thick=clampi(cfg.get_value("crosshair","thick",3),1,6)
 	ch_gap=clampi(cfg.get_value("crosshair","gap",7),2,18)
 	ch_dot=bool(cfg.get_value("crosshair","dot",true))
+	lang=str(cfg.get_value("settings","lang","tr"))
+	if lang!="en": lang="tr"
 	accounts.load("user://accounts.cfg")
 	logged_user=str(cfg.get_value("profile","logged_user","")).strip_edges().to_lower()
 	if not logged_user.is_empty() and accounts.has_section(logged_user):
@@ -853,6 +861,7 @@ func apply_settings():
 	AudioServer.set_bus_volume_db(0,linear_to_db(maxf(.00001,volume*.01)))
 	cfg.set_value("settings","volume",volume)
 	cfg.set_value("settings","zoom",zoom)
+	cfg.set_value("settings","lang",lang)
 	cfg.set_value("settings","level",difficulty)
 	cfg.set_value("settings","quality",quality)
 	cfg.set_value("settings","mouse",sensitivity)
@@ -1296,9 +1305,9 @@ func map_card(i,x,y,w,h):
 	title.position=Vector2(10,h-27)
 	title.add_theme_font_size_override("font_size",15)
 	if not is_open:
-		var closed_lbl=label("KAPALI",0,0,11,"ff5945")
+		var closed_lbl=label(L("KAPALI","CLOSED"),0,0,11,"ff5945")
 		closed_lbl.reparent(b,false)
-		closed_lbl.position=Vector2(w-52,6)
+		closed_lbl.position=Vector2(w-56,6)
 	title.add_theme_color_override("font_color",Color("ffffff"))
 	title.add_theme_color_override("font_outline_color",Color("050b12"))
 	title.add_theme_constant_override("outline_size",3)
@@ -1403,23 +1412,29 @@ func menu():
 	label("RIHTIM",68,12,30)
 	panel(190,21,1,22,"ffffff40")
 	label("O M I X M O D",206,22,13,"c2d1de")
-	ghost_button("Online Oyna",712,14,148,38,online_menu,"globe")
+	var lb=ghost_button(("EN ⌄" if lang=="en" else "TR ⌄"),610,14,90,38,func():
+		lang_menu_open=not lang_menu_open
+		menu()
+	,"flag")
+	draw_flag(lang,620,25,22,15)
+	panel(704,21,1,22,"ffffff40")
+	ghost_button(L("Online Oyna","Play Online"),712,14,148,38,online_menu,"globe")
 	panel(864,21,1,22,"ffffff40")
-	ghost_button(player_name if player_name!="SEN" else "Profil",872,14,132,38,profile,"user")
+	ghost_button(player_name if player_name!="SEN" else L("Profil","Profile"),872,14,132,38,profile,"user")
 	panel(1008,21,1,22,"ffffff40")
-	ghost_button("Ayarlar",1016,14,112,38,settings,"gear")
+	ghost_button(L("Ayarlar","Settings"),1016,14,112,38,settings,"gear")
 	panel(1134,21,1,22,"ffffff40")
-	ghost_button("Çıkış",1144,14,104,38,get_tree().quit,"power")
+	ghost_button(L("Çıkış","Quit"),1144,14,104,38,get_tree().quit,"power")
 	label("///",36,105,16,"22d3ee")
-	label("TAKIM ÖLÜM MAÇI",64,106,15,"22d3ee")
+	label(L("TAKIM ÖLÜM MAÇI","TEAM DEATHMATCH"),64,106,15,"22d3ee")
 	label(MAPS[selected].to_upper(),34,128,56)
-	label(DESCS[selected],36,200,15,"cbd5e1")
+	label(DESCS_EN[selected] if lang=="en" else DESCS[selected],36,200,15,"cbd5e1")
 	mapview(36,236,true)
 	menu_icon("users",36,412,18,"94a3b8")
-	label("5'e 5",60,410,16,"e2e8f0")
+	label(L("5'e 5","5v5"),60,410,16,"e2e8f0")
 	panel(114,413,1,16,"ffffff33")
 	menu_icon("crosshair",126,412,18,"94a3b8")
-	label("30 eleme",150,410,16,"e2e8f0")
+	label(L("30 eleme","30 kills"),150,410,16,"e2e8f0")
 	panel(236,413,1,16,"ffffff33")
 	menu_icon("clock",248,412,18,"94a3b8")
 	label("05:00",272,410,16,"e2e8f0")
@@ -1432,17 +1447,17 @@ func menu():
 		label(player_name.to_upper(),126,667,13,"e2e8f0")
 	else:
 		menu_icon("dot",32,669,14,"ef4444")
-		label("ÇEVRİMDIŞI",52,667,13,"e2e8f0")
+		label(L("ÇEVRİMDIŞI","OFFLINE"),52,667,13,"e2e8f0")
 		panel(136,668,1,16,"ffffff33")
-		label("Üye girişi yapılmadı",148,667,13,"94a3b8")
+		label(L("Üye girişi yapılmadı","Not signed in"),148,667,13,"94a3b8")
 	panel(346,665,1,22,"ffffff26")
 	menu_icon("users",374,667,18,"94a3b8")
-	label("Rakipler",398,665,15,"cbd5e1")
-	var diff_btn=button(["Kolay   ⌄","Normal   ⌄","Zor   ⌄"][difficulty],474,658,128,36,cycle)
+	label(L("Rakipler","Bots"),398,665,15,"cbd5e1")
+	var diff_btn=button([L("Kolay   ⌄","Easy   ⌄"),L("Normal   ⌄","Normal   ⌄"),L("Zor   ⌄","Hard   ⌄")][difficulty],474,658,128,36,cycle)
 	diff_btn.add_theme_font_size_override("font_size",15)
 	panel(624,665,1,22,"ffffff26")
-	ghost_button("Kontroller",646,656,144,40,controls,"keyboard")
-	button("MAÇA BAŞLA   »",958,652,290,50,start,true)
+	ghost_button(L("Kontroller","Controls"),646,656,144,40,controls,"keyboard")
+	button(L("MAÇA BAŞLA   »","START MATCH   »"),958,652,290,50,start,true)
 	for ui in 2:
 		var u=menu_updates[ui] if ui<menu_updates.size() else {}
 		var u_col=str(u.get("col",GOLD if ui==0 else "22d3ee"))
@@ -1482,6 +1497,49 @@ func menu():
 		fl.custom_minimum_size=Vector2(uw-32,0)
 		fl.size=Vector2(uw-32,18)
 		fl.clip_text=true
+	if lang_menu_open:
+		panel(592,56,168,94,"081523f6")
+		panel(592,56,168,2,GOLD)
+		var b_tr=button("   Türkçe",600,64,152,38,func():
+			lang="tr"
+			lang_menu_open=false
+			apply_settings()
+			menu()
+		,lang=="tr")
+		b_tr.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		draw_flag("tr",610,75,24,16)
+		var b_en=button("   English",600,106,152,38,func():
+			lang="en"
+			lang_menu_open=false
+			apply_settings()
+			menu()
+		,lang=="en")
+		b_en.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		draw_flag("en",610,117,24,16)
+
+func draw_flag(kind:String,x:float,y:float,w:float,h:float,parent=$UI):
+	var c=Control.new()
+	c.position=Vector2(x,y)
+	c.size=Vector2(w,h)
+	c.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func():
+		if kind=="tr":
+			c.draw_rect(Rect2(Vector2.ZERO,Vector2(w,h)),Color("e30a17"))
+			c.draw_circle(Vector2(w*0.38,h*0.5),h*0.28,Color.WHITE)
+			c.draw_circle(Vector2(w*0.44,h*0.5),h*0.22,Color("e30a17"))
+			c.draw_circle(Vector2(w*0.64,h*0.5),h*0.12,Color.WHITE)
+		else:
+			c.draw_rect(Rect2(Vector2.ZERO,Vector2(w,h)),Color("012169"))
+			c.draw_line(Vector2(0,0),Vector2(w,h),Color.WHITE,2.6)
+			c.draw_line(Vector2(w,0),Vector2(0,h),Color.WHITE,2.6)
+			c.draw_line(Vector2(0,0),Vector2(w,h),Color("c8102e"),1.2)
+			c.draw_line(Vector2(w,0),Vector2(0,h),Color("c8102e"),1.2)
+			c.draw_rect(Rect2(Vector2(w*0.4,0),Vector2(w*0.2,h)),Color.WHITE)
+			c.draw_rect(Rect2(Vector2(0,h*0.35),Vector2(w,h*0.3)),Color.WHITE)
+			c.draw_rect(Rect2(Vector2(w*0.44,0),Vector2(w*0.12,h)),Color("c8102e"))
+			c.draw_rect(Rect2(Vector2(0,h*0.41),Vector2(w,h*0.18)),Color("c8102e"))
+	)
+	parent.add_child(c)
 
 func styled_input(x,y,w,h,val,placeholder,secret=false):
 	var le=LineEdit.new()
@@ -1688,30 +1746,30 @@ func online_menu(refresh_list=true):
 		fetch_updates()
 		fetch_servers()
 	panel(140,56,1000,608)
-	label("ONLINE SUNUCULAR",184,84,30,GOLD)
+	label(L("ONLINE SUNUCULAR","ONLINE SERVERS"),184,84,30,GOLD)
 	label("%s   •   %s"%[player_name,GUNS[fav_weapon][0]],840,94,16,BLUE)
 	panel(184,136,912,1,"ffffff26")
 	if not online_enabled:
 		panel(300,220,680,210,"091422e8")
 		panel(300,220,680,3,"ff5945")
-		label("ONLINE MOD KAPALI",475,248,28,"ff5945")
-		var r_txt=online_close_reason if not online_close_reason.is_empty() else "Online mod yönetici tarafından geçici olarak kapatıldı."
+		label(L("ONLINE MOD KAPALI","ONLINE MODE CLOSED"),475,248,28,"ff5945")
+		var r_txt=online_close_reason if not online_close_reason.is_empty() else L("Online mod yönetici tarafından geçici olarak kapatıldı.","Online mode is temporarily closed by the administrator.")
 		var rl=label(r_txt,340,298,17,"e2e8f0")
 		rl.custom_minimum_size=Vector2(600,0)
 		rl.size=Vector2(600,56)
 		rl.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		rl.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		if not online_open_at.is_empty():
-			var ol=label("Açılış Zamanı: "+online_open_at,340,368,17,GOLD)
+			var ol=label(L("Açılış Zamanı: ","Reopens at: ")+online_open_at,340,368,17,GOLD)
 			ol.size=Vector2(600,28)
 			ol.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		button("Yenile",500,528,130,44,online_menu)
-		button("Geri",650,528,140,44,menu)
+		button(L("Yenile","Refresh"),500,528,130,44,online_menu)
+		button(L("Geri","Back"),650,528,140,44,menu)
 		return
-	label("SUNUCU",196,144,13,"94a3b8")
-	label("HARİTA",580,144,13,"94a3b8")
-	label("OYUNCU",755,144,13,"94a3b8")
-	label("PİNG",865,144,13,"94a3b8")
+	label(L("SUNUCU","SERVER"),196,144,13,"94a3b8")
+	label(L("HARİTA","MAP"),580,144,13,"94a3b8")
+	label(L("OYUNCU","PLAYERS"),755,144,13,"94a3b8")
+	label(L("PİNG","PING"),865,144,13,"94a3b8")
 	var show_count=mini(5,live_servers.size())
 	for i in show_count:
 		var s=live_servers[i]
@@ -1724,16 +1782,16 @@ func online_menu(refresh_list=true):
 		label(str(s.players),755,y+16,16,BLUE)
 		var ping=maxi(9,int(s.ping)+randi_range(-3,4))
 		label("%d ms"%ping,865,y+16,16,"4ade80" if ping<35 else GOLD)
-		button("Katıl",966,y+7,114,42,join_server.bind(i),i==0 or is_c)
+		button(L("Katıl","Join"),966,y+7,114,42,join_server.bind(i),i==0 or is_c)
 	panel(184,512,912,1,"ffffff26")
-	var code_box=styled_input(184,528,220,44,join_code,"Davet Kodu (ör. RHT482)")
+	var code_box=styled_input(184,528,220,44,join_code,L("Davet Kodu (ör. RHT482)","Invite Code (e.g. RHT482)"))
 	code_box.max_length=8
 	code_box.add_theme_font_size_override("font_size",15)
 	code_box.text_changed.connect(func(t): join_code=t.strip_edges().to_upper())
-	button("Kod ile Katıl",416,528,150,44,join_by_code)
-	button("Oda Kur",578,528,170,44,create_room_menu,true)
-	button("Yenile",760,528,120,44,online_menu)
-	button("Geri",892,528,204,44,menu)
+	button(L("Kod ile Katıl","Join by Code"),416,528,150,44,join_by_code)
+	button(L("Oda Kur","Create Room"),578,528,170,44,create_room_menu,true)
+	button(L("Yenile","Refresh"),760,528,120,44,online_menu)
+	button(L("Geri","Back"),892,528,204,44,menu)
 	if not online_status.is_empty(): label(online_status,184,592,15,GOLD)
 
 func create_room_menu():
@@ -1962,13 +2020,13 @@ func cycle():
 func controls():
 	clear("info")
 	panel(280,72,720,576)
-	label("KONTROLLER",335,111,32,GOLD)
-	var keys=["W A S D  /  Shift","Fare 1  /  Fare 2","R  /  B","1  /  2  /  Tekerlek","Boşluk  /  Ctrl","T  /  U","Tab  /  Esc"]
-	var hints=["Hareket  /  Sessiz Yürü","Ateş  /  Nişan","Şarjör  /  Mağaza","Silah değiştir","Zıpla  /  Eğil","Sesli Sohbet  /  Yazılı Sohbet","Skor tablosu  /  Duraklat"]
+	label(L("KONTROLLER","CONTROLS"),335,111,32,GOLD)
+	var keys=["W A S D  /  Shift",L("Fare 1  /  Fare 2","Mouse 1  /  Mouse 2"),"R  /  B",L("1  /  2  /  Tekerlek","1  /  2  /  Scroll"),L("Boşluk  /  Ctrl","Space  /  Ctrl"),"T  /  U","Tab  /  Esc"]
+	var hints=[L("Hareket  /  Sessiz Yürü","Move  /  Walk Quietly"),L("Ateş  /  Nişan","Fire  /  Aim"),L("Şarjör  /  Mağaza","Reload  /  Armory"),L("Silah değiştir","Switch weapon"),L("Zıpla  /  Eğil","Jump  /  Crouch"),L("Sesli Sohbet  /  Yazılı Sohbet","Voice Chat  /  Text Chat"),L("Skor tablosu  /  Duraklat","Scoreboard  /  Pause")]
 	for i in keys.size():
 		label(keys[i],335,187+48*i,18,BLUE)
 		label(hints[i],561,187+48*i,18)
-	button("Geri",335,553,598,53,menu,true)
+	button(L("Geri","Back"),335,553,598,53,menu,true)
 
 func setting(i):
 	match i:
@@ -1989,39 +2047,39 @@ func settings(from_pause=false):
 	panel(190,72,900,576,"081523f6")
 	panel(190,72,900,3,GOLD)
 	panel(230,108,3,16,GOLD)
-	label("SİSTEM",242,104,14,GOLD)
-	label("AYARLAR",230,124,34)
-	label("GRAFİK KALİTESİ",230,186,13,"94a3b8")
-	var q_names=["Performans","Dengeli","Yüksek"]
+	label(L("SİSTEM","SYSTEM"),242,104,14,GOLD)
+	label(L("AYARLAR","SETTINGS"),230,124,34)
+	label(L("GRAFİK KALİTESİ","GRAPHICS QUALITY"),230,186,13,"94a3b8")
+	var q_names=[L("Performans","Low"),L("Dengeli","Medium"),L("Yüksek","High")]
 	for k in 3:
 		button(q_names[k],230+k*114,212,106,40,func():
 			quality=k
 			apply_settings()
 			settings(from_pause)
 		,quality==k)
-	var fov_lbl=label("GÖRÜŞ AÇISI (FOV):  %d°"%zoom,230,274,13,"94a3b8")
+	var fov_lbl=label(L("GÖRÜŞ AÇISI (FOV):  %d°","FIELD OF VIEW (FOV):  %d°")%zoom,230,274,13,"94a3b8")
 	var fov_sl=make_slider(230,298,334,65,95,1,zoom)
 	fov_sl.value_changed.connect(func(v):
 		zoom=int(v)
-		fov_lbl.text="GÖRÜŞ AÇISI (FOV):  %d°"%zoom
+		fov_lbl.text=L("GÖRÜŞ AÇISI (FOV):  %d°","FIELD OF VIEW (FOV):  %d°")%zoom
 		apply_settings()
 	)
-	var vol_lbl=label("ANA SES DÜZEYİ:  %d%%"%volume,230,348,13,"94a3b8")
+	var vol_lbl=label(L("ANA SES DÜZEYİ:  %d%%","MASTER VOLUME:  %d%%")%volume,230,348,13,"94a3b8")
 	var vol_sl=make_slider(230,372,334,0,100,1,volume)
 	vol_sl.value_changed.connect(func(v):
 		volume=int(v)
-		vol_lbl.text="ANA SES DÜZEYİ:  %d%%"%volume
+		vol_lbl.text=L("ANA SES DÜZEYİ:  %d%%","MASTER VOLUME:  %d%%")%volume
 		apply_settings()
 	)
-	label("EKRAN MODU",230,424,13,"94a3b8")
+	label(L("EKRAN MODU","DISPLAY MODE"),230,424,13,"94a3b8")
 	var is_full=bool(cfg.get_value("settings","fullscreen",false))
-	button("Pencere",230,450,162,40,func():
+	button(L("Pencere","Windowed"),230,450,162,40,func():
 		cfg.set_value("settings","fullscreen",false)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		apply_settings()
 		settings(from_pause)
 	,not is_full)
-	button("Tam Ekran",402,450,162,40,func():
+	button(L("Tam Ekran","Fullscreen"),402,450,162,40,func():
 		cfg.set_value("settings","fullscreen",true)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		apply_settings()

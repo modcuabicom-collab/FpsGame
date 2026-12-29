@@ -55,6 +55,7 @@ var latest_version="0.9.5"
 var update_url=""
 var force_update=false
 var update_dismissed=false
+var manual_update_check=false
 var online_enabled:bool=true
 var online_close_reason:String=""
 var online_open_at:String=""
@@ -990,6 +991,10 @@ func _on_updates_done(result,code,_h,body):
 			if not (room_map in enabled_maps) and enabled_maps.size()>0: room_map=int(enabled_maps[0])
 	if mode=="menu": menu()
 	elif mode=="online": online_menu(false)
+	if manual_update_check:
+		manual_update_check=false
+		if latest_version==GAME_VERSION or latest_version.is_empty():
+			show_banner(L("GÜNCELLEME KONTROLÜ","UPDATE CHECK"),L("Oyununuz güncel! (v%s)","Your game is up to date! (v%s)")%GAME_VERSION)
 
 func toggle_voice():
 	voice_on=not voice_on
@@ -1213,6 +1218,10 @@ func menu_icon(kind,x,y,sz,col,parent=$UI):
 				c.draw_colored_polygon(pts,Color(col.substr(0,6)+"33"))
 				pts.append(pts[0])
 				c.draw_polyline(pts,color,2.0,true)
+			"download":
+				c.draw_line(Vector2(m,sz*.16),Vector2(m,sz*.64),color,2.0,true)
+				c.draw_polyline(PackedVector2Array([Vector2(sz*.3,sz*.48),Vector2(m,sz*.68),Vector2(sz*.7,sz*.48)]),color,2.0,true)
+				c.draw_polyline(PackedVector2Array([Vector2(sz*.2,sz*.72),Vector2(sz*.2,sz*.84),Vector2(sz*.8,sz*.84),Vector2(sz*.8,sz*.72)]),color,2.0,true)
 			"users":
 				c.draw_circle(Vector2(sz*.38,sz*.34),sz*.13,color)
 				c.draw_arc(Vector2(sz*.38,sz*.82),sz*.26,PI*1.1,PI*1.9,14,color,1.8,true)
@@ -1420,6 +1429,17 @@ func menu():
 	label("RIHTIM",68,12,30)
 	panel(190,21,1,22,"ffffff40")
 	label("O M I X M O D",206,22,13,"c2d1de")
+	var has_upd=latest_version!=GAME_VERSION and not latest_version.is_empty()
+	var on_upd_btn=func():
+		update_dismissed=false
+		manual_update_check=true
+		fetch_updates()
+	if has_upd:
+		var ub=button(L("Güncelle !","Update !"),476,14,122,38,on_upd_btn,true)
+		ub.add_theme_font_size_override("font_size",15)
+	else:
+		ghost_button(L("Güncelle","Update"),476,14,122,38,on_upd_btn,"download")
+	panel(603,21,1,22,"ffffff40")
 	var lb=ghost_button(("EN ⌄" if lang=="en" else "TR ⌄"),610,14,90,38,func():
 		lang_menu_open=not lang_menu_open
 		menu()

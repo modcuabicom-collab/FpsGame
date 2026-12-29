@@ -1528,22 +1528,22 @@ func menu():
 	if lang_menu_open:
 		panel(592,56,168,94,"081523f6")
 		panel(592,56,168,2,GOLD)
-		var b_tr=button("   Türkçe",600,64,152,38,func():
+		button("",600,64,152,38,func():
 			lang="tr"
 			lang_menu_open=false
 			apply_settings()
 			menu()
 		,lang=="tr")
-		b_tr.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		draw_flag("tr",610,75,24,16)
-		var b_en=button("   English",600,106,152,38,func():
+		draw_flag("tr",612,75,24,16)
+		label("Türkçe",646,72,16,"0b131d" if lang=="tr" else "ffffff")
+		button("",600,106,152,38,func():
 			lang="en"
 			lang_menu_open=false
 			apply_settings()
 			menu()
 		,lang=="en")
-		b_en.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		draw_flag("en",610,117,24,16)
+		draw_flag("en",612,117,24,16)
+		label("English",646,114,16,"0b131d" if lang=="en" else "ffffff")
 	if latest_version!=GAME_VERSION and not latest_version.is_empty() and (force_update or not update_dismissed):
 		panel(0,0,1280,720,"040912cc")
 		panel(360,210,560,270,"081523f8")

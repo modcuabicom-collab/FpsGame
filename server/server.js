@@ -645,6 +645,10 @@ wss.on("connection", (ws, req) => {
       const data = JSON.parse(raw.toString());
       const sender = clients.get(ws);
       if (!sender) return;
+      if (data.type === "ping") {
+        if (ws.readyState === 1) ws.send(JSON.stringify({ type: "pong", t: data.t }));
+        return;
+      }
       // Aynı sunucudaki diğer oyunculara Multiplayer paketini aktar
       if (data.type === "relay" && sender.serverId >= 0) {
         const out = JSON.stringify({ ...data, from: sender.user });

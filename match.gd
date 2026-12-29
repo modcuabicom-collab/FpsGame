@@ -46,6 +46,9 @@ var online_room=-1
 var remote_players={}
 var remote_targets={}
 var relay_timer=0.0
+var my_ping_ms:int=0
+var ping_timer:float=0.0
+var player_pings:Dictionary={}
 var room_req:HTTPRequest
 var report_req:HTTPRequest
 var roster_req:HTTPRequest
@@ -2744,7 +2747,7 @@ func play():
 	b_hint.reparent(board,false)
 	var hdr=panel(20,56,840,32,"0d1d2e")
 	hdr.reparent(board,false)
-	for col in [[20,"OYUNCU"],[260,"TAKIM"],[410,"ELEME"],[510,"ÖLÜM"],[610,"K/D"],[720,"İŞLEM"]]:
+	for col in [[20,"OYUNCU"],[240,"TAKIM"],[360,"ELEME"],[440,"ÖLÜM"],[520,"K/D"],[610,"MS"],[720,"İŞLEM"]]:
 		var hl=label(col[1],0,0,13,"94a3b8")
 		hl.reparent(hdr,false)
 		hl.position=Vector2(col[0],7)
@@ -2755,7 +2758,7 @@ func play():
 		var bar=panel(0,0,4,38,BLUE)
 		bar.reparent(rbg,false)
 		var row=[bar]
-		for x in [18,258,408,508,608]:
+		for x in [18,238,358,438,518,608]:
 			var l=label("",0,0,16,"ffffff")
 			l.reparent(rbg,false)
 			l.position=Vector2(x,7)
@@ -2890,8 +2893,15 @@ func update_ui():
 			tab_rows[i][3].text=str(tu.kills)
 			tab_rows[i][4].text=str(tu.deaths)
 			tab_rows[i][5].text="%.2f"%(float(tu.kills)/maxf(1.0,float(tu.deaths)))
-			if tab_rows[i].size()>6:
-				tab_rows[i][6].visible=tu.b.visible or tu.kills>0 or tu.deaths>0
+			if online_room>=0:
+				var p_ms=my_ping_ms if i==0 else int(player_pings.get(i,0))
+				tab_rows[i][6].text=("%d ms"%p_ms) if p_ms>0 else "..."
+				tab_rows[i][6].add_theme_color_override("font_color",Color("4ade80" if p_ms<65 else (GOLD if p_ms<140 else RED)))
+			else:
+				tab_rows[i][6].text="0 ms" if i==0 else "BOT"
+				tab_rows[i][6].add_theme_color_override("font_color",Color("4ade80" if i==0 else "94a3b8"))
+			if tab_rows[i].size()>7:
+				tab_rows[i][7].visible=tu.b.visible or tu.kills>0 or tu.deaths>0
 
 func finish():
 	if not logged_user.is_empty():
@@ -3344,6 +3354,8 @@ func _physics_process(d):
 							chat_log.append({"t":Time.get_ticks_msec()*.001+8.0,"name":"SİSTEM","team":-1,"msg":"%s odadan ayrıldı."%ev_name})
 							if chat_log.size()>5: chat_log.pop_front()
 							show_banner("ODADAN AYRILDI","%s odadan ayrıldı."%ev_name)
+					"pong":
+						my_ping_ms=clampi(Time.get_ticks_msec()-int(pkt.get("t",Time.get_ticks_msec())),1,999)
 					"room_sync":
 						server_offset_ms=float(pkt.get("now",0))-Time.get_unix_time_from_system()*1000.0
 						room_start_ms=float(pkt.get("roundStartAt",0))
@@ -3372,6 +3384,7 @@ func _physics_process(d):
 								"state":
 									NAMES[rslot]=str(pkt.get("name",NAMES[rslot]))
 									ru.team=clampi(int(pkt.get("team",1)),0,1)
+									player_pings[rslot]=int(pkt.get("ping",0))
 									var rdead=float(pkt.get("dead",0.0))
 									var rhp=int(pkt.get("hp",100))
 									if ru.kill_lock>0.0:
@@ -3479,12 +3492,16 @@ func _physics_process(d):
 			remaining=maxf(0.0,match_duration-maxf(0.0,srv_elapsed-10.0))
 			elapsed=match_duration-remaining
 		if ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
+			ping_timer+=d
+			if ping_timer>=2.0:
+				ping_timer=0.0
+				ws_peer.send_text(JSON.stringify({"type":"ping","t":Time.get_ticks_msec()}))
 			relay_timer+=d
 			if relay_timer>=0.033:
 				relay_timer=0.0
 				var pb=units[0].b
 				var is_sil=Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL)
-				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead,"silent":is_sil}))
+				ws_peer.send_text(JSON.stringify({"type":"relay","kind":"state","name":player_name,"team":my_team,"x":pb.position.x,"y":pb.position.y,"z":pb.position.z,"ry":pb.rotation.y,"w":weapon,"hp":units[0].hp,"dead":units[0].dead,"silent":is_sil,"ping":my_ping_ms}))
 	if mode=="loading":
 		load_timer=maxf(0.0,load_timer-d)
 		var prog=1.0-(load_timer/10.0)

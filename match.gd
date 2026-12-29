@@ -49,6 +49,33 @@ var relay_timer=0.0
 var room_req:HTTPRequest
 var report_req:HTTPRequest
 var roster_req:HTTPRequest
+var updates_req:HTTPRequest
+var menu_updates=[
+	{
+		"tag":"v0.9.5  •  YENİ",
+		"title":"SİLAH & EKİPMAN",
+		"col":GOLD,
+		"foot":"CEPHANELİK SİSTEMİ",
+		"items":[
+			"Fırtına M4 ve Yıldırım MP9 eklendi",
+			"Bıçak (3), Bomba (4), Sis (5), Flaş (6)",
+			"Yelek, Kask ve 15 sn satın alma",
+			"Gerçek 3D silah önizlemeleri"
+		]
+	},
+	{
+		"tag":"ONLINE  •  SES & SAVAŞ",
+		"title":"GÜNCELLEME NOTLARI",
+		"col":"22d3ee",
+		"foot":"OMIXMOD SUNUCU",
+		"items":[
+			"1v1 Düello & Takım doluluk kontrolü",
+			"T ile Sesli & U ile Yazılı Sohbet",
+			"3D Ayak Sesi & Shift sessiz yürüme",
+			"4 katmanlı patlama & sis efekti"
+		]
+	}
+]
 var room_roster={"blue":[],"red":[],"maxPerTeam":5}
 var room_name=""
 var room_map=0
@@ -892,6 +919,11 @@ func setup_network():
 	roster_req.timeout=4.0
 	add_child(roster_req)
 	roster_req.request_completed.connect(_on_roster_done)
+	updates_req=HTTPRequest.new()
+	updates_req.timeout=4.0
+	add_child(updates_req)
+	updates_req.request_completed.connect(_on_updates_done)
+	fetch_updates()
 	notify_layer=CanvasLayer.new()
 	notify_layer.layer=100
 	add_child(notify_layer)
@@ -903,6 +935,18 @@ func setup_voice():
 	AudioServer.add_bus(bus_idx)
 	AudioServer.set_bus_name(bus_idx,"MicBus")
 	AudioServer.set_bus_mute(bus_idx,true)
+
+func fetch_updates():
+	if not is_instance_valid(updates_req): return
+	updates_req.cancel_request()
+	updates_req.request(server_url+"/api/updates")
+
+func _on_updates_done(result,code,_h,body):
+	if result!=HTTPRequest.RESULT_SUCCESS or code!=200: return
+	var data=JSON.parse_string(body.get_string_from_utf8())
+	if data is Dictionary and data.get("updates") is Array and data.updates.size()>=2:
+		menu_updates=data.updates
+		if mode=="menu": menu()
 	mic_capture=AudioEffectCapture.new()
 	mic_capture.buffer_length=0.5
 	AudioServer.add_bus_effect(bus_idx,mic_capture)
@@ -1373,37 +1417,16 @@ func menu():
 	panel(624,665,1,22,"ffffff26")
 	ghost_button("Kontroller",646,656,144,40,controls,"keyboard")
 	button("MAÇA BAŞLA   »",958,652,290,50,start,true)
-	var updates=[
-		{
-			"tag":"v0.9.5  •  YENİ",
-			"title":"SİLAH & EKİPMAN",
-			"col":GOLD,
-			"foot":"CEPHANELİK SİSTEMİ",
-			"items":[
-				"Fırtına M4 ve Yıldırım MP9 eklendi",
-				"Bıçak (3), Bomba (4), Sis (5), Flaş (6)",
-				"Yelek, Kask ve 15 sn satın alma",
-				"Gerçek 3D silah önizlemeleri"
-			]
-		},
-		{
-			"tag":"ONLINE  •  SES & SAVAŞ",
-			"title":"GÜNCELLEME NOTLARI",
-			"col":"22d3ee",
-			"foot":"OMIXMOD SUNUCU",
-			"items":[
-				"1v1 Düello & Takım doluluk kontrolü",
-				"T ile Sesli & U ile Yazılı Sohbet",
-				"3D Ayak Sesi & Shift sessiz yürüme",
-				"4 katmanlı patlama & sis efekti"
-			]
-		}
-	]
 	for ui in 2:
-		var u=updates[ui]
-		var ux=754+ui*252
+		var u=menu_updates[ui] if ui<menu_updates.size() else {}
+		var u_col=str(u.get("col",GOLD if ui==0 else "22d3ee"))
+		var u_tag=str(u.get("tag",""))
+		var u_title=str(u.get("title",""))
+		var u_foot=str(u.get("foot",""))
+		var u_items=u.get("items",[])
+		var ux=736+ui*260
 		var uy=108
-		var uw=242
+		var uw=252
 		var uh=314
 		var card=panel(ux,uy,uw,uh,"06101cd8")
 		var fr=Control.new()
@@ -1411,17 +1434,28 @@ func menu():
 		fr.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		fr.draw.connect(func(): fr.draw_rect(Rect2(Vector2.ZERO,Vector2(uw,uh)),Color("ffffff24"),false,1.0))
 		card.add_child(fr)
-		panel(ux,uy,uw,3,u.col)
-		label("///  "+u.tag,ux+16,uy+16,11,u.col)
-		label(u.title,ux+16,uy+36,19,"ffffff")
+		panel(ux,uy,uw,3,u_col)
+		var tg=label("///  "+u_tag,ux+16,uy+16,11,u_col)
+		tg.custom_minimum_size=Vector2(uw-32,0)
+		tg.size=Vector2(uw-32,18)
+		tg.clip_text=true
+		var tl=label(u_title,ux+16,uy+36,17,"ffffff")
+		tl.custom_minimum_size=Vector2(uw-32,0)
+		tl.size=Vector2(uw-32,26)
+		tl.clip_text=true
 		panel(ux+16,uy+68,uw-32,1,"ffffff22")
-		for k in u.items.size():
-			panel(ux+16,uy+88+k*46,5,5,u.col)
-			var il=label(u.items[k],ux+28,uy+80+k*46,13,"cbd5e1")
-			il.size=Vector2(uw-44,40)
+		for k in mini(4,u_items.size()):
+			panel(ux+16,uy+88+k*46,5,5,u_col)
+			var il=label(str(u_items[k]),ux+28,uy+80+k*46,12,"cbd5e1")
+			il.custom_minimum_size=Vector2(uw-44,0)
+			il.size=Vector2(uw-44,42)
 			il.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			il.clip_text=true
 		panel(ux+16,uy+uh-34,uw-32,1,"ffffff18")
-		label(u.foot,ux+16,uy+uh-25,11,"64748b")
+		var fl=label(u_foot,ux+16,uy+uh-25,11,"64748b")
+		fl.custom_minimum_size=Vector2(uw-32,0)
+		fl.size=Vector2(uw-32,18)
+		fl.clip_text=true
 
 func styled_input(x,y,w,h,val,placeholder,secret=false):
 	var le=LineEdit.new()

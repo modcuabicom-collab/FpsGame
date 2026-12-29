@@ -13,11 +13,39 @@ const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, "data.json");
 const app = express();
 app.use(express.json());
 
+const DEFAULT_UPDATES = [
+  {
+    tag: "v0.9.5  •  YENİ",
+    title: "SİLAH & EKİPMAN",
+    col: "f5a623",
+    foot: "CEPHANELİK SİSTEMİ",
+    items: [
+      "Fırtına M4 ve Yıldırım MP9 eklendi",
+      "Bıçak (3), Bomba (4), Sis (5), Flaş (6)",
+      "Yelek, Kask ve 15 sn satın alma",
+      "Gerçek 3D silah önizlemeleri"
+    ]
+  },
+  {
+    tag: "ONLINE  •  SES & SAVAŞ",
+    title: "GÜNCELLEME NOTLARI",
+    col: "22d3ee",
+    foot: "OMIXMOD SUNUCU",
+    items: [
+      "1v1 Düello & Takım doluluk kontrolü",
+      "T ile Sesli & U ile Yazılı Sohbet",
+      "3D Ayak Sesi & Shift sessiz yürüme",
+      "4 katmanlı patlama & sis efekti"
+    ]
+  }
+];
+
 // Kalıcı veri yükleme / kaydetme
 let db = {
   users: {},          // key: lowercase username
   notifications: [],  // global/queued notifications
-  reports: []         // player reports
+  reports: [],        // player reports
+  updates: JSON.parse(JSON.stringify(DEFAULT_UPDATES))
 };
 
 function loadDB() {
@@ -27,6 +55,9 @@ function loadDB() {
       if (!db.users) db.users = {};
       if (!db.notifications) db.notifications = [];
       if (!db.reports) db.reports = [];
+      if (!Array.isArray(db.updates) || db.updates.length < 2) {
+        db.updates = JSON.parse(JSON.stringify(DEFAULT_UPDATES));
+      }
     }
   } catch (e) {
     console.error("DB load error:", e);
@@ -378,6 +409,33 @@ app.post("/api/admin/ban", requireAdmin, (req, res) => {
     if (info.user === key) ws.close(4003, reason);
   }
   res.json({ ok: true, message: `${u.name} banlandı.` });
+});
+
+// Ana menü güncelleme kutuları (herkese açık)
+app.get("/api/updates", (_req, res) => {
+  res.json({ updates: db.updates || DEFAULT_UPDATES });
+});
+
+// Admin: Ana menü güncelleme kutularını kaydet
+app.post("/api/admin/updates", requireAdmin, (req, res) => {
+  const incoming = req.body && Array.isArray(req.body.updates) ? req.body.updates : null;
+  if (!incoming || incoming.length < 2) {
+    return res.status(400).json({ error: "2 adet kutu verisi gerekli." });
+  }
+  db.updates = [0, 1].map((i) => {
+    const src = incoming[i] || {};
+    const def = DEFAULT_UPDATES[i];
+    const rawItems = Array.isArray(src.items) ? src.items : def.items;
+    return {
+      tag: String(src.tag || def.tag).trim().slice(0, 40),
+      title: String(src.title || def.title).trim().slice(0, 40),
+      col: String(src.col || def.col).replace(/[^0-9a-fA-F]/g, "").slice(0, 6) || def.col,
+      foot: String(src.foot || def.foot).trim().slice(0, 40),
+      items: [0, 1, 2, 3].map((k) => String(rawItems[k] ?? "").trim().slice(0, 80)).filter(Boolean)
+    };
+  });
+  saveDB();
+  res.json({ ok: true, message: "Ana menü güncelleme kutuları kaydedildi.", updates: db.updates });
 });
 
 // Admin: Ban Kaldır

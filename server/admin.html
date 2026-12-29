@@ -251,6 +251,55 @@
   </div>
 
   <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+      <h3 style="margin:0;color:#22d3ee;">Ana Menü Güncelleme Kutuları (Sağ Panel)</h3>
+      <button class="green" onclick="saveUpdates()">Güncellemeleri Kaydet</button>
+    </div>
+    <div class="grid-2">
+      <div style="background:#070d16;border:1px solid #1e293b;border-radius:10px;padding:14px;">
+        <div style="font-size:12px;color:#f5a623;font-weight:700;margin-bottom:8px;">KUTU 1 (SOL)</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="up0_tag" placeholder="Üst Etiket (ör: v0.9.5 • YENİ)" style="flex:1;">
+          <select id="up0_col">
+            <option value="f5a623">Altın</option>
+            <option value="22d3ee">Turkuaz</option>
+            <option value="4ade80">Yeşil</option>
+            <option value="ff5945">Kırmızı</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="up0_title" placeholder="Başlık" style="flex:1;">
+          <input id="up0_foot" placeholder="Alt Yazı" style="flex:1;">
+        </div>
+        <input id="up0_i0" placeholder="Madde 1" style="width:100%;margin-bottom:6px;">
+        <input id="up0_i1" placeholder="Madde 2" style="width:100%;margin-bottom:6px;">
+        <input id="up0_i2" placeholder="Madde 3" style="width:100%;margin-bottom:6px;">
+        <input id="up0_i3" placeholder="Madde 4" style="width:100%;">
+      </div>
+      <div style="background:#070d16;border:1px solid #1e293b;border-radius:10px;padding:14px;">
+        <div style="font-size:12px;color:#22d3ee;font-weight:700;margin-bottom:8px;">KUTU 2 (SAĞ)</div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="up1_tag" placeholder="Üst Etiket (ör: ONLINE • DUYURU)" style="flex:1;">
+          <select id="up1_col">
+            <option value="22d3ee">Turkuaz</option>
+            <option value="f5a623">Altın</option>
+            <option value="4ade80">Yeşil</option>
+            <option value="ff5945">Kırmızı</option>
+          </select>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="up1_title" placeholder="Başlık" style="flex:1;">
+          <input id="up1_foot" placeholder="Alt Yazı" style="flex:1;">
+        </div>
+        <input id="up1_i0" placeholder="Madde 1" style="width:100%;margin-bottom:6px;">
+        <input id="up1_i1" placeholder="Madde 2" style="width:100%;margin-bottom:6px;">
+        <input id="up1_i2" placeholder="Madde 3" style="width:100%;margin-bottom:6px;">
+        <input id="up1_i3" placeholder="Madde 4" style="width:100%;">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:10px;">
       <h3 style="margin:0;color:#f5a623;">Gelen Şikayetler (Raporlar)</h3>
       <button class="red" onclick="clearReports()">Tümünü Temizle</button>
@@ -366,6 +415,22 @@ async function loadUsers() {
       </tr>
     `).join("") || `<tr><td colspan="6" style="color:#94a3b8;">Henüz şikayet yok.</td></tr>`;
   }
+
+  const r3 = await fetch("/api/updates");
+  const d3 = await r3.json();
+  if (r3.ok && Array.isArray(d3.updates)) {
+    [0, 1].forEach((i) => {
+      const u = d3.updates[i] || {};
+      document.getElementById(`up${i}_tag`).value = u.tag || "";
+      document.getElementById(`up${i}_col`).value = u.col || (i === 0 ? "f5a623" : "22d3ee");
+      document.getElementById(`up${i}_title`).value = u.title || "";
+      document.getElementById(`up${i}_foot`).value = u.foot || "";
+      const items = Array.isArray(u.items) ? u.items : [];
+      [0, 1, 2, 3].forEach((k) => {
+        document.getElementById(`up${i}_i${k}`).value = items[k] || "";
+      });
+    });
+  }
 }
 
 async function banUser(u) {
@@ -411,6 +476,23 @@ async function sendNotif() {
       title: document.getElementById("notifTitle").value.trim(),
       message: document.getElementById("notifMsg").value.trim()
     })
+  });
+  const d = await r.json();
+  setMsg(d.message || d.error);
+}
+
+async function saveUpdates() {
+  const updates = [0, 1].map((i) => ({
+    tag: document.getElementById(`up${i}_tag`).value.trim(),
+    col: document.getElementById(`up${i}_col`).value,
+    title: document.getElementById(`up${i}_title`).value.trim(),
+    foot: document.getElementById(`up${i}_foot`).value.trim(),
+    items: [0, 1, 2, 3].map((k) => document.getElementById(`up${i}_i${k}`).value.trim()).filter(Boolean)
+  }));
+  const r = await fetch("/api/admin/updates", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-admin-key": getToken() },
+    body: JSON.stringify({ updates })
   });
   const d = await r.json();
   setMsg(d.message || d.error);

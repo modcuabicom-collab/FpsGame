@@ -2140,26 +2140,96 @@ func draw_gear_icon(c:Control,kind:String):
 				c.draw_rect(Rect2(6+k*6,10,4,14),Color(GOLD))
 				c.draw_rect(Rect2(6+k*6,6,4,4),Color("d97706"))
 
+func preview_3d(parent,x,y,w,h,kind,idx=0):
+	var svc=SubViewportContainer.new()
+	svc.position=Vector2(x,y)
+	svc.size=Vector2(w,h)
+	svc.stretch=true
+	svc.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	parent.add_child(svc)
+	var vp=SubViewport.new()
+	vp.own_world_3d=true
+	vp.transparent_bg=true
+	vp.msaa_3d=Viewport.MSAA_2X
+	vp.render_target_update_mode=SubViewport.UPDATE_ONCE
+	svc.add_child(vp)
+	var we=WorldEnvironment.new()
+	var env=Environment.new()
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color("b8cde0")
+	env.ambient_light_energy=1.1
+	we.environment=env
+	vp.add_child(we)
+	var dl=DirectionalLight3D.new()
+	dl.rotation_degrees=Vector3(-35,35,0)
+	dl.light_energy=1.5
+	vp.add_child(dl)
+	var c=Camera3D.new()
+	c.fov=32
+	vp.add_child(c)
+	if kind=="gun":
+		var m=model(vp,idx)
+		var l=GUNS[idx][8]
+		m.rotation_degrees=Vector3(6,84,0)
+		m.position=Vector3(-l*0.36,-0.01,0)
+		c.position=Vector3(0,0.02,0.42+l*0.95)
+	else:
+		var holder=Node3D.new()
+		vp.add_child(holder)
+		holder.rotation_degrees=Vector3(12,28,0)
+		c.position=Vector3(0,0.02,0.72)
+		match str(idx):
+			"armor":
+				block(holder,"223042",Vector3(0,0,0),Vector3(.24,.26,.14),"armor")
+				block(holder,BLUE,Vector3(0,.02,.075),Vector3(.16,.14,.02),"armor")
+			"helmet":
+				block(holder,BLUE,Vector3(0,.04,0),Vector3(.22,.14,.22),"armor")
+				block(holder,"17212c",Vector3(0,-.04,0),Vector3(.2,.08,.2),"cloth")
+				block(holder,"9dd9d8",Vector3(0,-.01,.105),Vector3(.17,.05,.02),"visor")
+			"he":
+				var gbody=MeshInstance3D.new()
+				var sp=SphereMesh.new(); sp.radius=.09; sp.height=.19
+				gbody.mesh=sp
+				var bm=StandardMaterial3D.new(); bm.albedo_color=Color("3f4d36"); bm.roughness=.55
+				gbody.material_override=bm
+				holder.add_child(gbody)
+				block(holder,"b93829",Vector3(0,.03,0),Vector3(.185,.02,.185),"metal")
+				block(holder,"6b7a8a",Vector3(0,.11,0),Vector3(.06,.05,.06),"metal")
+				block(holder,GOLD,Vector3(-.05,.12,0),Vector3(.04,.04,.02),"metal")
+			"smoke":
+				var sm=MeshInstance3D.new()
+				var cm=CylinderMesh.new(); cm.top_radius=.065; cm.bottom_radius=.065; cm.height=.22
+				sm.mesh=cm
+				var smat=StandardMaterial3D.new(); smat.albedo_color=Color("4a5968"); smat.metallic=.45
+				sm.material_override=smat
+				holder.add_child(sm)
+				block(holder,"cbd5e1",Vector3(0,.04,0),Vector3(.134,.035,.134),"metal")
+				block(holder,"6b7a8a",Vector3(0,.12,0),Vector3(.06,.03,.06),"metal")
+			"flash":
+				var fm=MeshInstance3D.new()
+				var fcm=CylinderMesh.new(); fcm.top_radius=.062; fcm.bottom_radius=.062; fcm.height=.22
+				fm.mesh=fcm
+				var fmat=StandardMaterial3D.new(); fmat.albedo_color=Color("1f2b38"); fmat.metallic=.5
+				fm.material_override=fmat
+				holder.add_child(fm)
+				block(holder,GOLD,Vector3(0,.04,0),Vector3(.13,.035,.13),"metal")
+				block(holder,"6b7a8a",Vector3(0,.12,0),Vector3(.06,.03,.06),"metal")
+			"ammo":
+				for k in [-1,0,1]:
+					block(holder,"d4af37",Vector3(k*.055,-.02,0),Vector3(.036,.15,.036),"metal")
+					block(holder,"b45309",Vector3(k*.055,.075,0),Vector3(.026,.05,.026),"metal")
+
 func gear_btn(title,price_txt,x,y,w,h,kind,action,dis):
 	var b=button("",x,y,w,h,action)
 	b.disabled=dis
 	b.clip_contents=true
-	var gtex=load_tex("res://ui/shop/gear_%s.png"%kind)
-	if gtex:
-		var tr=TextureRect.new()
-		tr.texture=gtex
-		tr.position=Vector2(6,4)
-		tr.size=Vector2(64,h-8)
-		tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		b.add_child(tr)
+	preview_3d(b,4,4,58,h-8,"gear",kind)
 	var tl=label(title,0,0,15,"ffffff" if not dis else "7a8fa3")
 	tl.reparent(b,false)
-	tl.position=Vector2(76,10)
+	tl.position=Vector2(68,10)
 	var pl=label(price_txt,0,0,14,GOLD if not dis else "6b7a8a")
 	pl.reparent(b,false)
-	pl.position=Vector2(76,32)
+	pl.position=Vector2(68,32)
 	return b
 
 func shop():
@@ -2190,16 +2260,8 @@ func shop():
 			panel(x,y+56,562,2,BLUE)
 			panel(x,y,3,58,BLUE)
 		label("%02d"%(w+1),x+12,y+17,16,"94a3b8")
-		var gtex=load_tex("res://ui/shop/gun_%d.png"%w)
-		if gtex:
-			var tr=TextureRect.new()
-			tr.texture=gtex
-			tr.position=Vector2(x+40,y+4)
-			tr.size=Vector2(134,50)
-			tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
-			$UI.add_child(tr)
+		panel(x+40,y+4,132,50,"08121d")
+		preview_3d($UI,x+40,y+4,132,50,"gun",w)
 		label(a[0].to_upper(),x+182,y+7,17)
 		label("Hasar %s  •  Şarjör %d  •  %d/dk"%[str(a[2])+(" ×8" if w==4 else ""),a[3],60/a[4]],x+182,y+31,13,"9cb3c7")
 		var txt=("SEÇİLİ" if sel else "KUŞAN") if owned.has(w) else str(a[1])+" ₺"

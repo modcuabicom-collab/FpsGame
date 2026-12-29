@@ -1966,6 +1966,10 @@ func create_room_menu():
 	button("Geri",968,574,132,52,online_menu)
 
 func choose_team_menu(rm,refresh=true):
+	if logged_user.is_empty():
+		auth_msg=L("Online odaya girmek için önce üye olup giriş yapmalısın.","You must sign in or register to join an online room.")
+		profile()
+		return
 	pending_room=rm
 	clear("team_select")
 	var rid=int(rm.get("id",0))
@@ -2039,6 +2043,10 @@ func submit_create_room():
 	room_req.request(server_url+"/api/rooms",["Content-Type: application/json"],HTTPClient.METHOD_POST,body)
 
 func join_by_code():
+	if logged_user.is_empty():
+		auth_msg=L("Online odaya girmek için önce üye olup giriş yapmalısın.","You must sign in or register to join an online room.")
+		profile()
+		return
 	var c=join_code.strip_edges().to_upper()
 	if c.length()<4:
 		online_status="Geçerli bir davet kodu gir."
@@ -2062,6 +2070,10 @@ func load_map_only(i):
 		apply_settings()
 
 func join_server(idx):
+	if logged_user.is_empty():
+		auth_msg=L("Online odaya girmek için önce üye olup giriş yapmalısın.","You must sign in or register to join an online room.")
+		profile()
+		return
 	var s=live_servers[idx]
 	choose_team_menu(s)
 

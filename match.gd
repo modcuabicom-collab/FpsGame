@@ -27,6 +27,12 @@ var acc_deaths=0
 var acc_matches=0
 var acc_wins=0
 var acc_xp=0
+var acc_playtime=0.0
+var acc_headshots=0
+var acc_hits=0
+var acc_best_streak=0
+var acc_maps=[0,0,0,0,0,0,0]
+var acc_guns=[0,0,0,0,0,0,0,0,0,0,0,0]
 const server_url="https://fpsgame-fnn2.onrender.com"
 var api_req:HTTPRequest
 var stats_req:HTTPRequest
@@ -559,7 +565,10 @@ func fire(i,origin,dir,w):
 						history.push_front({"t":elapsed+4.,"killer":NAMES[0],"kt":u.team,"w":-1,"victim":NAMES[kj],"vt":kv.team,"hs":kh})
 						if history.size()>3: history.pop_back()
 						funds+=400; streak+=1; best_streak=maxi(best_streak,streak)
-						if not logged_user.is_empty(): acc_kills+=1; acc_xp+=25
+						if not logged_user.is_empty():
+							acc_kills+=1; acc_xp+=25; acc_hits+=1
+							if kh: acc_headshots+=1
+							acc_best_streak=maxi(acc_best_streak,streak)
 		return
 	var spec=GUNS[w]
 	u.cd=spec[4] if i==0 else maxf(spec[4],.19)*[1.5,1.,.8][difficulty if i>=5 else 1]
@@ -600,6 +609,7 @@ func fire(i,origin,dir,w):
 		v.hp-=dmg
 		if i==0:
 			hit=.16
+			if not logged_user.is_empty(): acc_hits+=1
 			if online_room>=0 and ws_peer.get_ready_state()==WebSocketPeer.STATE_OPEN:
 				for rk in remote_players:
 					if int(remote_players[rk])==j:
@@ -642,6 +652,9 @@ func fire(i,origin,dir,w):
 				if not logged_user.is_empty():
 					acc_kills+=1
 					acc_xp+=25
+					if head: acc_headshots+=1
+					if w>=0 and w<acc_guns.size(): acc_guns[w]+=1
+					acc_best_streak=maxi(acc_best_streak,streak)
 			if j==0: funds+=200
 			if scores[u.team]>=match_limit: break
 
@@ -829,6 +842,14 @@ func load_account(key):
 	acc_matches=int(accounts.get_value(key,"matches",0))
 	acc_wins=int(accounts.get_value(key,"wins",0))
 	acc_xp=int(accounts.get_value(key,"xp",0))
+	acc_playtime=float(accounts.get_value(key,"playtime",0.0))
+	acc_headshots=int(accounts.get_value(key,"headshots",0))
+	acc_hits=int(accounts.get_value(key,"hits",0))
+	acc_best_streak=int(accounts.get_value(key,"best_streak",0))
+	var sm=accounts.get_value(key,"maps",[0,0,0,0,0,0,0])
+	acc_maps=sm if typeof(sm)==TYPE_ARRAY and sm.size()==7 else [0,0,0,0,0,0,0]
+	var sg=accounts.get_value(key,"guns",[0,0,0,0,0,0,0,0,0,0,0,0])
+	acc_guns=sg if typeof(sg)==TYPE_ARRAY and sg.size()==12 else [0,0,0,0,0,0,0,0,0,0,0,0]
 
 func save_account():
 	if logged_user.is_empty(): return
@@ -839,6 +860,12 @@ func save_account():
 	accounts.set_value(logged_user,"matches",acc_matches)
 	accounts.set_value(logged_user,"wins",acc_wins)
 	accounts.set_value(logged_user,"xp",acc_xp)
+	accounts.set_value(logged_user,"playtime",acc_playtime)
+	accounts.set_value(logged_user,"headshots",acc_headshots)
+	accounts.set_value(logged_user,"hits",acc_hits)
+	accounts.set_value(logged_user,"best_streak",acc_best_streak)
+	accounts.set_value(logged_user,"maps",acc_maps)
+	accounts.set_value(logged_user,"guns",acc_guns)
 	accounts.save("user://accounts.cfg")
 	sync_stats_remote()
 
@@ -1469,6 +1496,12 @@ func do_logout():
 	acc_matches=0
 	acc_wins=0
 	acc_xp=0
+	acc_playtime=0.0
+	acc_headshots=0
+	acc_hits=0
+	acc_best_streak=0
+	acc_maps=[0,0,0,0,0,0,0]
+	acc_guns=[0,0,0,0,0,0,0,0,0,0,0,0]
 	auth_msg=""
 	apply_settings()
 	profile()
@@ -1490,25 +1523,51 @@ func profile():
 		button("Hesap Aç (Kayıt Ol)",648,444,264,50,do_register)
 		button("Geri",368,520,544,48,menu)
 		return
-	panel(200,140,880,380)
-	panel(200,140,880,3,GOLD)
-	menu_icon("user",244,174,44,"f5a623")
-	label(player_name.to_upper(),302,170,30)
+	panel(180,68,920,584,"081523f6")
+	panel(180,68,920,3,GOLD)
+	menu_icon("user",224,102,44,"f5a623")
+	label(player_name.to_upper(),282,98,30)
 	var lv=account_level()
 	var xp_in=acc_xp%250
-	label("SEVİYE  %d   •   %d / 250 XP"%[lv,xp_in],304,208,15,GOLD)
-	panel(560,214,240,8,"1a2d40")
-	panel(560,214,maxf(4.0,240.0*xp_in/250.0),8,"f5a623")
-	button("Çıkış Yap",900,174,136,42,do_logout)
+	label("SEVİYE  %d   •   %d / 250 XP"%[lv,xp_in],284,136,15,GOLD)
+	panel(540,142,260,8,"1a2d40")
+	panel(540,142,maxf(4.0,260.0*xp_in/250.0),8,"f5a623")
+	button("Çıkış Yap",920,102,136,42,do_logout)
 	var stat_titles=["K/D ORANI","TOPLAM ELEME","TOPLAM ÖLÜM","MAÇ  /  ZAFER"]
 	var stat_vals=["%.2f"%account_kd(),str(acc_kills),str(acc_deaths),"%d  /  %d"%[acc_matches,acc_wins]]
 	for i in 4:
-		var sx=244+i*202
-		panel(sx,254,188,82,"122233")
-		panel(sx,254,188,3,GOLD if i==0 else BLUE)
-		label(stat_titles[i],sx+14,266,12,"94a3b8")
-		label(stat_vals[i],sx+14,290,26,"ffffff" if i!=0 else GOLD)
-	button("Ana Menüye Dön",244,442,792,52,save_profile,true)
+		var sx=224+i*212
+		panel(sx,184,198,84,"122233")
+		panel(sx,184,198,3,GOLD if i==0 else BLUE)
+		label(stat_titles[i],sx+14,196,12,"94a3b8")
+		label(stat_vals[i],sx+14,220,26,"ffffff" if i!=0 else GOLD)
+	var pt_sec=int(acc_playtime)
+	var pt_str=("%d sa %02d dk"%[pt_sec/3600,(pt_sec%3600)/60]) if pt_sec>=3600 else ("%d dk %02d sn"%[pt_sec/60,pt_sec%60])
+	var fav_map_i=0
+	for mi in 7:
+		if acc_maps[mi]>acc_maps[fav_map_i]: fav_map_i=mi
+	var fav_map_str=("%s (%d)"%[MAPS[fav_map_i],acc_maps[fav_map_i]]) if acc_maps[fav_map_i]>0 else "Henüz yok"
+	var fav_gun_i=0
+	for gi in GUNS.size():
+		if acc_guns[gi]>acc_guns[fav_gun_i]: fav_gun_i=gi
+	var fav_gun_str=("%s (%d)"%[GUNS[fav_gun_i][0],acc_guns[fav_gun_i]]) if acc_guns[fav_gun_i]>0 else "Henüz yok"
+	var hs_pct=roundi(100.0*float(acc_headshots)/maxf(1.0,float(acc_kills)))
+	var stat2_titles=["TOPLAM OYNAMA SÜRESİ","EN ÇOK OYNANAN HARİTA","EN ÇOK KULLANILAN SİLAH","İSABET  /  KAFA VURUŞU"]
+	var stat2_vals=[pt_str,fav_map_str,fav_gun_str,"%d Vuruş • %d%% HS"%[acc_hits,hs_pct]]
+	for i in 4:
+		var sx=224+i*212
+		panel(sx,284,198,88,"0e1c2b")
+		panel(sx,284,198,3,"22d3ee")
+		label(stat2_titles[i],sx+12,296,11,"94a3b8")
+		label(stat2_vals[i],sx+12,324,16,"ffffff")
+	var wr=roundi(100.0*float(acc_wins)/maxf(1.0,float(acc_matches)))
+	panel(224,392,410,72,"0c1926")
+	label("EN İYİ ÖLDÜRME SERİSİ",242,404,12,"94a3b8")
+	label("%d Ardışık Eleme"%acc_best_streak,242,428,20,GOLD)
+	panel(648,392,408,72,"0c1926")
+	label("KAZANMA ORANI  /  KAFA VURUŞU",666,404,12,"94a3b8")
+	label("%d%% Galibiyet   •   %d Kafa Vuruşu"%[wr,acc_headshots],666,428,18,BLUE)
+	button("Ana Menüye Dön",224,558,832,54,save_profile,true)
 
 func save_profile():
 	apply_settings()
@@ -2500,6 +2559,8 @@ func finish():
 	if not logged_user.is_empty():
 		acc_matches+=1
 		acc_xp+=40
+		acc_maps[clampi(selected,0,6)]+=1
+		acc_best_streak=maxi(acc_best_streak,best_streak)
 		if scores[0]>scores[1]:
 			acc_wins+=1
 			acc_xp+=100
@@ -3118,6 +3179,7 @@ func _physics_process(d):
 	if online_room<0:
 		remaining=maxf(0,remaining-d)
 		elapsed=match_duration-remaining
+	if not logged_user.is_empty(): acc_playtime+=d
 	hit-=d
 	if buy_timer>0.0: buy_timer=maxf(0.0,buy_timer-d)
 	hurt-=d

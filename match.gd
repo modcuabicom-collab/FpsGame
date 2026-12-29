@@ -1428,7 +1428,7 @@ func menu():
 	menu_icon("anchor",32,16,28,"f5a623")
 	label("RIHTIM",68,12,30)
 	panel(190,21,1,22,"ffffff40")
-	label("O M I X M O D",206,22,13,"c2d1de")
+	label("v"+GAME_VERSION,206,22,13,"c2d1de")
 	var has_upd=latest_version!=GAME_VERSION and not latest_version.is_empty()
 	var on_upd_btn=func():
 		update_dismissed=false

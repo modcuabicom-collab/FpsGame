@@ -3069,7 +3069,7 @@ func _on_br_done(result,code,_h,body):
 		br_seed=int(rm.get("zoneSeed",1337))
 		br_countdown=int(rm.get("countdownSec",12))
 		br_status_msg=L("Oda bulundu: ","Match found: ")+str(rm.get("name","Battle Royale"))
-		ws_connect(br_room_id,0)
+		ws_connect(br_room_id)
 		if mode=="br_match": br_matchmaking_menu(false)
 	elif data.has("playersCount"):
 		br_players_list=data.get("players",[])

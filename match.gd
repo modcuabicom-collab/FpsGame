@@ -2401,17 +2401,78 @@ func throw_grenade(gtype):
 		ws_peer.send_text(JSON.stringify({"type":"relay","kind":"throw","gt":gtype,"ox":o.x,"oy":o.y,"oz":o.z,"vx":v.x,"vy":v.y,"vz":v.z}))
 
 func spawn_grenade(gtype,o,v,mine):
-	var m=MeshInstance3D.new()
-	var sp=SphereMesh.new()
-	sp.radius=.13
-	sp.height=.26
-	m.mesh=sp
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color("e5533d" if gtype==0 else ("94a3b8" if gtype==1 else "f8fafc"))
-	m.material_override=mat
-	add_child(m)
-	m.position=o
-	grenades.append({"n":m,"type":gtype,"vel":v,"t":1.5 if gtype==0 else (1.1 if gtype==1 else 1.25),"mine":mine})
+	var root=Node3D.new()
+	add_child(root)
+	root.position=o
+	var metal="6b7a8a"
+	if gtype==0:
+		# Gercekci parca tesirli el bombasi (zeytin yesili govde + kirmizi serit + metal fuse + mandal + halka)
+		var body=MeshInstance3D.new()
+		var sp=SphereMesh.new()
+		sp.radius=.095
+		sp.height=.21
+		body.mesh=sp
+		var bmat=StandardMaterial3D.new()
+		bmat.albedo_color=Color("3f4d36")
+		bmat.roughness=.55
+		bmat.metallic=.25
+		body.material_override=bmat
+		root.add_child(body)
+		for ry in [-.035,.0,.035]:
+			var band=MeshInstance3D.new()
+			var bm=CylinderMesh.new()
+			bm.top_radius=.098 if ry==0 else .092
+			bm.bottom_radius=.098 if ry==0 else .092
+			bm.height=.014
+			band.mesh=bm
+			var rmat=StandardMaterial3D.new()
+			rmat.albedo_color=Color("b93829" if ry>.02 else "263020")
+			band.material_override=rmat
+			band.position.y=ry
+			root.add_child(band)
+		var neck=MeshInstance3D.new()
+		var nm=CylinderMesh.new()
+		nm.top_radius=.034; nm.bottom_radius=.042; nm.height=.06
+		neck.mesh=nm
+		neck.position.y=.115
+		var nmat=StandardMaterial3D.new()
+		nmat.albedo_color=Color(metal); nmat.metallic=.75; nmat.roughness=.3
+		neck.material_override=nmat
+		root.add_child(neck)
+		block(root,"2a333d",Vector3(.055,.045,0),Vector3(.018,.13,.032)).rotation.z=-.18
+		var ring=MeshInstance3D.new()
+		var tm=TorusMesh.new()
+		tm.inner_radius=.022; tm.outer_radius=.032
+		ring.mesh=tm
+		ring.position=Vector3(-.042,.125,0)
+		ring.rotation.x=PI*.5
+		var gmat=StandardMaterial3D.new()
+		gmat.albedo_color=Color("d4af37"); gmat.metallic=.85; gmat.roughness=.25
+		ring.material_override=gmat
+		root.add_child(ring)
+	else:
+		# Gercekci sis / flas silindir kutusu
+		var can=MeshInstance3D.new()
+		var cm=CylinderMesh.new()
+		cm.top_radius=.062; cm.bottom_radius=.062; cm.height=.22
+		can.mesh=cm
+		var cmat=StandardMaterial3D.new()
+		cmat.albedo_color=Color("4a5968" if gtype==1 else "1f2b38")
+		cmat.metallic=.45; cmat.roughness=.4
+		can.material_override=cmat
+		root.add_child(can)
+		var stripe=MeshInstance3D.new()
+		var sm=CylinderMesh.new()
+		sm.top_radius=.064; sm.bottom_radius=.064; sm.height=.035
+		stripe.mesh=sm
+		stripe.position.y=.04
+		var smat=StandardMaterial3D.new()
+		smat.albedo_color=Color("cbd5e1" if gtype==1 else GOLD)
+		stripe.material_override=smat
+		root.add_child(stripe)
+		block(root,metal,Vector3(0,.12,0),Vector3(.06,.03,.06))
+		block(root,"2a333d",Vector3(.06,.04,0),Vector3(.016,.14,.03)).rotation.z=-.1
+	grenades.append({"n":root,"type":gtype,"vel":v,"t":1.5 if gtype==0 else (1.1 if gtype==1 else 1.25),"mine":mine})
 
 func spawn_fx(pos,kind):
 	var root=Node3D.new()
@@ -2806,6 +2867,9 @@ func _physics_process(d):
 			g.vel=g.vel.bounce(gr.normal)*.42
 		else:
 			g.n.position=np
+		if g.vel.length()>.5:
+			g.n.rotate_x(d*8.5)
+			g.n.rotate_z(d*5.5)
 		if g.t<=0.0:
 			var gp=g.n.position
 			g.n.queue_free()

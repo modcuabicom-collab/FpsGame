@@ -51,6 +51,8 @@ var report_req:HTTPRequest
 var roster_req:HTTPRequest
 var updates_req:HTTPRequest
 var online_enabled:bool=true
+var online_close_reason:String=""
+var online_open_at:String=""
 var enabled_maps:Array=[0,1,2,3,4,5,6]
 var menu_updates=[
 	{
@@ -962,6 +964,8 @@ func _on_updates_done(result,code,_h,body):
 	if data.get("config") is Dictionary:
 		var cfg=data.config
 		online_enabled=bool(cfg.get("onlineEnabled",true))
+		online_close_reason=str(cfg.get("closeReason",""))
+		online_open_at=str(cfg.get("openAt",""))
 		if cfg.get("enabledMaps") is Array:
 			enabled_maps=[]
 			for m in cfg.enabledMaps: enabled_maps.append(int(m))
@@ -1688,8 +1692,19 @@ func online_menu(refresh_list=true):
 	label("%s   •   %s"%[player_name,GUNS[fav_weapon][0]],840,94,16,BLUE)
 	panel(184,136,912,1,"ffffff26")
 	if not online_enabled:
-		label("ONLINE MOD KAPALI",485,290,28,"ff5945")
-		label("Online mod yönetici tarafından geçici olarak kapatıldı.",400,335,16,"cbd5e1")
+		panel(300,220,680,210,"091422e8")
+		panel(300,220,680,3,"ff5945")
+		label("ONLINE MOD KAPALI",475,248,28,"ff5945")
+		var r_txt=online_close_reason if not online_close_reason.is_empty() else "Online mod yönetici tarafından geçici olarak kapatıldı."
+		var rl=label(r_txt,340,298,17,"e2e8f0")
+		rl.custom_minimum_size=Vector2(600,0)
+		rl.size=Vector2(600,56)
+		rl.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		rl.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		if not online_open_at.is_empty():
+			var ol=label("Açılış Zamanı: "+online_open_at,340,368,17,GOLD)
+			ol.size=Vector2(600,28)
+			ol.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		button("Yenile",500,528,130,44,online_menu)
 		button("Geri",650,528,140,44,menu)
 		return

@@ -255,12 +255,14 @@
       <h3 style="margin:0;color:#4ade80;">Sunucu &amp; Harita Kontrolü</h3>
       <button class="green" onclick="saveConfig()">Ayarları Kaydet</button>
     </div>
-    <div class="row" style="margin-bottom:14px;gap:14px;">
+    <div class="row" style="margin-bottom:14px;gap:12px;">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#070d16;border:1px solid #1e293b;padding:8px 14px;border-radius:8px;">
         <input type="checkbox" id="cfgOnline" checked onchange="updateOnlineBadge()">
         <span style="font-weight:700;">Online Mod</span>
         <span id="cfgOnlineBadge" class="badge on">AKTİF</span>
       </label>
+      <input id="cfgReason" placeholder="Neden kapalı? (ör. Sunucu bakımda)" style="flex:2;min-width:220px;">
+      <input id="cfgOpenAt" placeholder="Ne zaman açılacak? (ör. 18:00)" style="flex:1;min-width:170px;">
     </div>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">AÇIK HARİTALAR (İşaretli haritalar oyunda seçilebilir):</div>
     <div class="row" style="gap:10px;">
@@ -457,6 +459,8 @@ async function loadUsers() {
   }
   if (r3.ok && d3.config) {
     document.getElementById("cfgOnline").checked = Boolean(d3.config.onlineEnabled);
+    document.getElementById("cfgReason").value = d3.config.closeReason || "";
+    document.getElementById("cfgOpenAt").value = d3.config.openAt || "";
     updateOnlineBadge();
     const em = Array.isArray(d3.config.enabledMaps) ? d3.config.enabledMaps : [0,1,2,3,4,5,6];
     for (let i = 0; i < 7; i++) {
@@ -539,6 +543,8 @@ function updateOnlineBadge() {
 
 async function saveConfig() {
   const onlineEnabled = document.getElementById("cfgOnline").checked;
+  const closeReason = document.getElementById("cfgReason").value.trim();
+  const openAt = document.getElementById("cfgOpenAt").value.trim();
   const enabledMaps = [];
   for (let i = 0; i < 7; i++) {
     if (document.getElementById(`cfgMap${i}`).checked) enabledMaps.push(i);
@@ -546,7 +552,7 @@ async function saveConfig() {
   const r = await fetch("/api/admin/config", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-admin-key": getToken() },
-    body: JSON.stringify({ onlineEnabled, enabledMaps })
+    body: JSON.stringify({ onlineEnabled, enabledMaps, closeReason, openAt })
   });
   const d = await r.json();
   setMsg(d.message || d.error);

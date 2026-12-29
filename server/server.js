@@ -42,7 +42,9 @@ const DEFAULT_UPDATES = [
 
 const DEFAULT_CONFIG = {
   onlineEnabled: true,
-  enabledMaps: [0, 1, 2, 3, 4, 5, 6]
+  enabledMaps: [0, 1, 2, 3, 4, 5, 6],
+  closeReason: "",
+  openAt: ""
 };
 
 // Kalıcı veri yükleme / kaydetme
@@ -69,6 +71,8 @@ function loadDB() {
       } else {
         if (typeof db.config.onlineEnabled !== "boolean") db.config.onlineEnabled = true;
         if (!Array.isArray(db.config.enabledMaps)) db.config.enabledMaps = [0, 1, 2, 3, 4, 5, 6];
+        if (typeof db.config.closeReason !== "string") db.config.closeReason = "";
+        if (typeof db.config.openAt !== "string") db.config.openAt = "";
       }
     }
   } catch (e) {
@@ -446,7 +450,9 @@ app.post("/api/admin/config", requireAdmin, (req, res) => {
   const onlineEnabled = Boolean(req.body && req.body.onlineEnabled);
   const rawMaps = req.body && Array.isArray(req.body.enabledMaps) ? req.body.enabledMaps : [0, 1, 2, 3, 4, 5, 6];
   const enabledMaps = [...new Set(rawMaps.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))];
-  db.config = { onlineEnabled, enabledMaps };
+  const closeReason = String((req.body && req.body.closeReason) || "").trim().slice(0, 140);
+  const openAt = String((req.body && req.body.openAt) || "").trim().slice(0, 60);
+  db.config = { onlineEnabled, enabledMaps, closeReason, openAt };
   saveDB();
   res.json({ ok: true, message: "Sunucu ve harita ayarları kaydedildi.", config: db.config });
 });

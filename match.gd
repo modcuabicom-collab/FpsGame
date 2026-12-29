@@ -107,6 +107,7 @@ var grenades=[]
 var smokes=[]
 var smoke_tex:ImageTexture
 var blind_time=0.0
+var buy_timer=15.0
 var knife_sound:AudioStreamWAV
 var boom_sound:AudioStreamWAV
 var step_sound:AudioStreamWAV
@@ -326,6 +327,7 @@ func spawn(i):
 	u.target=-1
 	u.flash=-1
 	if i==0:
+		buy_timer=15.0
 		cam.rotation=Vector3.ZERO
 		for w in owned: refill(w)
 		equip(weapon)
@@ -1934,6 +1936,9 @@ func in_base():
 	var base_marker=$Port.get_node(("Blue" if my_team==0 else "Red")+"/Spawn3")
 	return units[0].b.position.distance_to(base_marker.position)<=11.0
 
+func can_buy():
+	return in_base() and buy_timer>0.0
+
 func draw_shop_gun(c:Control,w:int):
 	var cols=["687b90","d6c7a3","4d6d7a","4a6f9c","b56e47","567477","c47047","7d9669","a89455","55828c","465d70","3c6280"]
 	var col=Color(cols[w])
@@ -2013,15 +2018,17 @@ func gear_btn(txt,x,y,w,h,kind,action):
 
 func shop():
 	clear("shop")
-	var at_base=in_base()
+	var at_base=can_buy()
 	panel(0,0,1280,720,"060e1cbb")
 	panel(80,26,1120,668)
 	label("CEPHANELİK",120,44,34)
 	label("BAKİYE     "+str(funds)+" ₺",918,52,24,GOLD)
-	if at_base:
-		label("Yelek: %d/100  •  Kask: %s  •  Bomba: %d  •  Sis: %d  •  Flaş: %d"%[armor,"Var" if helmet else "Yok",he_count,smoke_count,flash_count],120,90,15,BLUE)
-	else:
+	if not in_base():
 		label("BASE DIŞINDASIN!  Silah ve ekipman almak için kendi base bölgende olmalısın.",120,90,15,RED)
+	elif buy_timer<=0.0:
+		label("SATIN ALMA SÜRESİ DOLDU!  Sadece ilk 15 sn ve doğduktan sonraki 15 sn içinde alabilirsin.",120,90,15,RED)
+	else:
+		label("SATIN ALMA: %d sn  •  Yelek: %d/100  •  Kask: %s  •  Bomba: %d  •  Sis: %d  •  Flaş: %d"%[ceili(buy_timer),armor,"Var" if helmet else "Yok",he_count,smoke_count,flash_count],120,90,15,BLUE)
 	for w in GUNS.size():
 		var x=120+(w%2)*528
 		var y=126+floori(w/2.)*64
@@ -2050,7 +2057,7 @@ func shop():
 	button("OYUNA DÖN   [ B ]",842,592,318,56,play,true)
 
 func buy_gear(kind):
-	if not in_base(): return
+	if not can_buy(): return
 	match kind:
 		"armor":
 			if funds>=350 and armor<100: funds-=350; armor=100
@@ -2065,7 +2072,7 @@ func buy_gear(kind):
 	shop()
 
 func restock():
-	if not in_base(): return
+	if not can_buy(): return
 	var cw=maxi(0,weapon)
 	if funds>=100 and owned.has(cw) and owned[cw][1]<GUNS[cw][3]*4:
 		funds-=100
@@ -2073,7 +2080,7 @@ func restock():
 		shop()
 
 func buy(w):
-	if not in_base(): return
+	if not can_buy(): return
 	if not owned.has(w):
 		if funds<GUNS[w][1]: return
 		funds-=GUNS[w][1]
@@ -2296,7 +2303,7 @@ func update_ui():
 	for i in 10:
 		hud.bars[i].visible=u.hp>i*10
 		hud.bars[i].color=Color(RED if u.hp<=30 else BLUE)
-	hud.cash.text="%d ₺       [ B ]   CEPHANELİK"%funds
+	hud.cash.text=("%d ₺   •   [ B ] CEPHANELİK (%d sn)"%[funds,ceili(buy_timer)]) if can_buy() else ("%d ₺       [ B ]   CEPHANELİK"%funds)
 	hud.left.text="%02d"%scores[0]
 	hud.right.text="%02d"%scores[1]
 	for i in 2: hud["progress"+str(i)].size.x=155.*scores[i]/float(match_limit)
@@ -3012,6 +3019,7 @@ func _physics_process(d):
 		remaining=maxf(0,remaining-d)
 		elapsed=match_duration-remaining
 	hit-=d
+	if buy_timer>0.0: buy_timer=maxf(0.0,buy_timer-d)
 	hurt-=d
 	if blind_time>0: blind_time=maxf(0.0,blind_time-d)
 	kick=maxf(0,kick-d*.88)

@@ -2004,22 +2004,23 @@ func draw_gear_icon(c:Control,kind:String):
 func gear_btn(title,price_txt,x,y,w,h,kind,action,dis):
 	var b=button("",x,y,w,h,action)
 	b.disabled=dis
+	b.clip_contents=true
 	var gtex=load_tex("res://ui/shop/gear_%s.png"%kind)
 	if gtex:
 		var tr=TextureRect.new()
 		tr.texture=gtex
 		tr.position=Vector2(6,4)
-		tr.size=Vector2(62,h-8)
+		tr.size=Vector2(64,h-8)
 		tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		b.add_child(tr)
 	var tl=label(title,0,0,15,"ffffff" if not dis else "7a8fa3")
 	tl.reparent(b,false)
-	tl.position=Vector2(74,9)
+	tl.position=Vector2(76,10)
 	var pl=label(price_txt,0,0,14,GOLD if not dis else "6b7a8a")
 	pl.reparent(b,false)
-	pl.position=Vector2(74,31)
+	pl.position=Vector2(76,32)
 	return b
 
 func shop():
@@ -2054,10 +2055,10 @@ func shop():
 		if gtex:
 			var tr=TextureRect.new()
 			tr.texture=gtex
-			tr.position=Vector2(x+44,y+5)
-			tr.size=Vector2(126,48)
+			tr.position=Vector2(x+40,y+4)
+			tr.size=Vector2(134,50)
 			tr.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tr.mouse_filter=Control.MOUSE_FILTER_IGNORE
 			$UI.add_child(tr)
 		label(a[0].to_upper(),x+182,y+7,17)
